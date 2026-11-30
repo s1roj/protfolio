@@ -1,5 +1,9 @@
 # Ish jurnali
 
+## 2026-11-30 — GitHub'ga yuklandi
+- **Qilindi:** loyiha `github.com/s1roj/protfolio` (main) ga yuklandi. Eski Vite/React fayllari yangi commit bilan o'chirildi (force push qilinmadi, eski versiya tarixda `87248f3`). `README.md` (yangi kompyuterda ishga tushirish) va Rocketbox MIT litsenziyasi (`site/public/models/LICENSE-Rocketbox.txt`) qo'shildi.
+- **Eslatma:** `.env`, `node_modules`, `dist`, `backend/uploads` repoda yo'q — yangi kompyuterda `.env` qaytadan yaratiladi, `npm run admin` qayta ishlatiladi.
+
 ## 2026-11-30 — To'liq zanjir brauzerda sinaldi, deploy qo'llanmasi
 - **Tekshiruv:** uchala server lokal ishga tushirildi. Admin: noto'g'ri parol xatosi, xona sxemasi, bo'sh joyga `example.com` va `github.com` qo'shildi — skrinshot, nom, tavsif, rang avtomatik olindi; GitHub "yangi oynada" (X-Frame-Options) deb to'g'ri aniqlandi. 3D sayt: ikkala plakatda haqiqiy rasm, example.com xona ichida iframe'da jonli ochildi, GitHub uchun karta + "Saytni yangi oynada ochish". Konsolda xato yo'q.
 - **Tuzatildi:** skrinshot har doim yorug' rejimda olinadi (`prefers-color-scheme: light`); admin'da sana `30.11.2026 15:02` ko'rinishida.
