@@ -1,0 +1,630 @@
+<title>Portfolio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
+<style>
+/* VOICE occasion: yorug', iliq galereya, o'yin boshqaruvi bilan
+   IDEA zamonaviy muzey zali: malla rang suvoq devorlar, och yog'och pol, ortada qalin erkin devor, sariq LED yoritish
+   PICTURE butun ekran: 18x12 m xona (6:4), 8 ta orqasidan sariq nur chiqadigan ekran, haqiqiy personaj
+   COLOUR devor #D9C6A5 (malla), pol #C9A57A (och eman), shift #F3ECE1, ink #2F2720, nur #FFC46B
+   TYPE Unbounded (nom, HUD) + Manrope (matn)
+   LAYOUT kanvas to'liq ekran; desktop: chap-past boshqaruv kartasi; telefon: chapda joystik, o'ngda Ochish va TPP/FPP */
+:root{color-scheme:light;--bg:#efe6d8;--ink:#2f2720;--muted:#6e6256;--line:rgba(120,92,58,.24);--glass:rgba(251,246,238,.84);--accent:#e2a955;--on-accent:#2a1d0e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #b5772a;outline-offset:2px}
+kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:600 13px Manrope,sans-serif;color:var(--ink);background:#fffaf2}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(90,64,30,.12)}
+#brand{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:max(16px,env(safe-area-inset-left,0px));padding:8px 14px;font:700 15px Unbounded,sans-serif;letter-spacing:-.01em}
+#help{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px));width:44px;height:44px;font:700 16px Unbounded,sans-serif}
+#keys{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);padding:12px 14px;display:grid;grid-template-columns:auto auto;gap:7px 12px;align-items:center;font-size:14px;color:var(--muted)}
+#keys span:nth-child(odd){display:flex;gap:4px}
+#prompt{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16%);transform:translateX(-50%);padding:10px 16px;display:flex;gap:10px;align-items:center;font-weight:600;white-space:nowrap}
+#joy{position:fixed;left:calc(max(16px,env(safe-area-inset-left,0px)) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,250,242,.5);background:rgba(90,64,30,.1);pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,250,242,.7);box-shadow:0 2px 10px rgba(90,64,30,.2)}
+#joy.run #knob{background:rgba(226,169,85,.85)}
+#sprint{position:absolute;left:50%;top:-34px;transform:translateX(-50%);padding:3px 10px;border-radius:99px;background:rgba(226,169,85,.8);color:var(--on-accent);font:700 11px Unbounded,sans-serif;white-space:nowrap}
+#act{position:fixed;right:calc(max(16px,env(safe-area-inset-right,0px)) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,250,242,.6);background:rgba(226,169,85,.7);color:var(--on-accent);font:700 11px Unbounded,sans-serif}
+#cam{position:fixed;right:calc(max(16px,env(safe-area-inset-right,0px)) + 34px);bottom:calc(env(safe-area-inset-bottom,0px) + 116px);width:44px;height:44px;border-radius:50%;font:700 11px Unbounded,sans-serif;background:rgba(251,246,238,.5);box-shadow:none}
+#intro{position:fixed;inset:0;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 40%,rgba(246,238,226,.25),rgba(240,230,214,.8));overflow:auto}
+#intro .card{width:min(520px,100%);padding:clamp(20px,4vw,34px)}
+#intro h1{margin:0 0 10px;font:700 clamp(34px,7vw,52px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em}
+#intro p{margin:0 0 18px;color:var(--muted);max-width:44ch}
+#intro ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:9px;font-size:15px}
+#intro li{display:flex;gap:10px;align-items:center}
+#intro li b{display:flex;gap:4px;min-width:118px;font-weight:600}
+@media (max-height:500px) and (orientation:landscape){
+  #intro{padding-top:12px;padding-bottom:12px}
+  #intro .card{width:min(680px,100%);padding:16px 22px;display:grid;grid-template-columns:1fr 1.25fr;column-gap:22px;align-items:start}
+  #intro h1{font-size:30px;grid-column:1}
+  #intro p{grid-column:1;margin-bottom:12px;font-size:14px}
+  #intro ul{grid-column:2;grid-row:1/span 3;margin:0;gap:6px;font-size:13px}
+  #intro li b{min-width:86px}
+  #start{grid-column:1}
+}
+#start{width:100%;height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font:700 15px Unbounded,sans-serif}
+#start:disabled{opacity:.6;cursor:wait}
+#viewer{position:fixed;opacity:0;transition:opacity .25s;background:#fbf7f0}
+#viewer.on{opacity:1}
+#vsite{position:absolute;inset:0;overflow:auto;container-type:inline-size}
+#close{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px));height:44px;padding:0 14px;display:flex;gap:10px;align-items:center;font-weight:600}
+#act:disabled{opacity:.4;cursor:default}
+#turn{position:fixed;inset:0;z-index:5;display:grid;place-items:center;align-content:center;gap:18px;padding:24px;text-align:center;background:var(--bg)}
+#turn svg{width:96px;height:96px;color:#b5772a;animation:turn 2.4s ease-in-out infinite}
+#turn b{font:700 22px/1.2 Unbounded,sans-serif;letter-spacing:-.01em}
+#turn p{margin:0;color:var(--muted);max-width:30ch}
+@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+.s{--h:#4f8a8b;min-height:100%;display:flex;flex-direction:column;background:radial-gradient(circle at 92% 0%,color-mix(in srgb,var(--h) 16%,transparent),transparent 60%),#fbf7f0;color:#2b241d;font:14px/1.5 Manrope,sans-serif}
+.s header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(60,40,20,.1)}
+.s .logo{display:flex;gap:8px;align-items:center;font-weight:700}
+.s .logo i{width:16px;height:16px;border-radius:4px;background:var(--h)}
+.s nav{display:flex;flex-wrap:wrap;gap:4px}
+.s nav button{border:0;background:none;padding:6px 10px;border-radius:8px;color:#6e6256;font-weight:600}
+.s nav button.on{background:color-mix(in srgb,var(--h) 14%,transparent);color:#2b241d}
+.s section{flex:1;padding:clamp(16px,5cqw,48px) clamp(16px,5cqw,56px)}
+.s h1{margin:0 0 8px;font:700 clamp(24px,7cqw,64px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em}
+.s h2{margin:0 0 12px;font:700 clamp(18px,4cqw,32px)/1.1 Unbounded,sans-serif}
+.s p{margin:0 0 16px;max-width:52ch;color:#5d5146}
+.s .cta{border:0;border-radius:10px;padding:10px 16px;background:var(--h);color:#fff;font-weight:700}
+.s ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}
+.s li{padding:12px 14px;background:#fff;border:1px solid rgba(60,40,20,.1);border-radius:10px;display:grid;gap:2px}
+.s li span{color:#6e6256}
+.s form{display:grid;gap:6px;max-width:420px}
+.s label{font-weight:600;font-size:13px}
+.s input,.s textarea{width:100%;font:16px Manrope,sans-serif;color:#2b241d;background:#fff;border:1px solid rgba(60,40,20,.22);border-radius:8px;padding:8px 10px}
+.s form .cta{justify-self:start;margin-top:6px}
+.s .ok{margin:6px 0 0;color:var(--h);font-weight:600}
+.s footer{padding:10px 16px;font-size:13px;color:#857766;border-top:1px solid rgba(60,40,20,.1)}
+@media (prefers-reduced-motion:reduce){#viewer{transition:none}#turn svg{animation:none;transform:rotate(-90deg)}}
+@media (max-height:520px){#keys{display:none}}
+</style>
+
+<canvas id="c" tabindex="0" aria-label="3D portfolio xonasi"></canvas>
+<div id="brand" class="glass">Portfolio</div>
+<button id="help" class="glass" aria-label="Boshqaruvni ko'rsatish">?</button>
+<div id="keys" class="glass" hidden>
+  <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>yurish</span>
+  <span><kbd>Shift</kbd></span><span>yugurish</span>
+  <span><kbd>V</kbd></span><span>kamera: TPP yoki FPP</span>
+  <span><kbd>E</kbd></span><span>saytga kirish</span>
+</div>
+<div id="prompt" class="glass" hidden></div>
+<div id="joy" hidden><div id="knob"></div><span id="sprint" hidden>Yugurish</span></div>
+<button id="act" hidden disabled>Kirish</button>
+<button id="cam" class="glass" hidden aria-label="Kamera ko'rinishini almashtirish">TPP</button>
+<div id="viewer" hidden><div id="vsite"></div></div>
+<button id="close" class="glass" hidden><span>Xonaga qaytish</span><kbd id="esc">Esc</kbd></button>
+<div id="turn" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+  <b>Telefonni yotqizing</b>
+  <p>Xona gorizontal ekranda o'ynaladi. Telefonni burishingiz bilan davom etadi.</p>
+</div>
+<div id="intro">
+  <div class="card glass">
+    <h1>Portfolio</h1>
+    <p>Xonada aylaning, devordagi ekranlarga yaqinlashing va saytning ichiga kirib ishlatib ko'ring.</p>
+    <ul id="howto"></ul>
+    <button id="start" disabled>Yuklanmoqda</button>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const W = 27, D = 18, H = 4.4;
+const CW = 13.5, CH = 3.7, CT = 3.4;
+const PW = 2.8, PH = 1.75, PY = 2.05;
+const BASE_FOV = 60, CAM_DIST = 3, VIEW_MAX_D = 6;
+// tezliklar m/s; animatsiyaning tabiiy tezligi 1,01 va 2,88 m/s (oyoq sirpanmasligi uchun)
+const WALK = 1.3, RUN = 3.4, WALK_CLIP = 1.01, RUN_CLIP = 2.88;
+const GLOW = '#ffc46b';
+const coarse = matchMedia('(pointer:coarse)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// img: sayt skrinshoti, masalan 'images/elms.jpg'; bo'lmasa plakat kod bilan chiziladi
+const PROJECTS = [
+  { id: 'elms', name: 'ELMS', sub: "Ta'lim boshqaruv tizimi", hue: '#4f8a8b', about: "Kurslar, guruhlar, baholar va admin panel bir joyda.", feat: [['Kurslar', 'darslar va jadval'], ['Baholar', "talaba natijalari"], ['Admin panel', 'foydalanuvchi va rollar']] },
+  { id: 'examin', name: 'Examin', sub: 'Onlayn imtihonlar', hue: '#5f8f3e', about: "Test tuzish, vaqtli topshirish va natijalarni ko'rish.", feat: [['Test yaratish', 'savollar banki'], ['Vaqtli imtihon', 'taymer bilan'], ['Natijalar', 'tahlil va eksport']] },
+  { id: 'hisobchi', name: 'Hisobchi', sub: 'Hisob-kitob yordamchisi', hue: '#b97a22', about: "Kirim-chiqim va hisobotlarni yuritish uchun yordamchi.", feat: [['Kirim-chiqim', 'kunlik yozuvlar'], ['Hisobotlar', 'oylik jamlanma'], ['Eksport', 'Excel va PDF']] },
+  { id: 'surxon-migrant', name: 'Surxon Migrant', sub: 'Migrantlar uchun portal', hue: '#b4503f', about: "Surxondaryolik migrantlar uchun ma'lumot va xizmatlar.", feat: [["Yo'riqnomalar", "hujjatlar bo'yicha"], ["E'lonlar", 'ish va xizmatlar'], ['Telegram bot', 'tezkor savol-javob']] },
+  { id: 'tdmau-ai', name: 'TDMAU AI', sub: 'Universitet AI yordamchisi', hue: '#4f62a8', about: "Universitet hujjatlari asosida savollarga javob beradi.", feat: [['Savol-javob', "o'zbek tilida"], ['Hujjatlardan qidiruv', 'manbasi bilan'], ['Mini App', 'Telegram ichida']] },
+  { id: 'kuchuk', name: 'Kuchuk', sub: 'Veb loyiha', hue: '#2f8a72', about: "Tavsifi keyin siz bilan aniqlashtiriladi.", feat: [['Bosh sahifa', "asosiy bo'lim"], ['Katalog', "ro'yxat va qidiruv"], ['Aloqa', 'forma']] },
+  { id: 'rostdanmi', name: 'Rostdanmi', sub: 'Fakt tekshiruv servisi', hue: '#a3801a', about: "Xabar va da'volarni tekshirishga yordam beradi.", feat: [['Tekshirish', 'havola yoki matn'], ['Manbalar', "dalillar ro'yxati"], ['Xulosa', "rost, yolg'on, noaniq"]] },
+  { id: 'aloqa', name: "Bog'lanish", sub: 'Telegram, GitHub, email', hue: '#7a6148', about: "Hamkorlik yoki buyurtma bo'yicha shu yerdan yozing.", feat: [['Telegram', 'tez javob'], ['GitHub', 'loyihalar kodi'], ['Email', 'rasmiy takliflar']] }
+];
+// slot: devordagi markaz nuqtasi va xonaga qaragan normal [nx, nz]. Loyihalar shu tartibda joylanadi,
+// yetmasa qolgan joylar bo'sh turadi
+const SLOTS = [
+  { x: -CW / 4, z: CT / 2, n: [0, 1] }, { x: CW / 4, z: CT / 2, n: [0, 1] },
+  { x: -CW / 4, z: -CT / 2, n: [0, -1] }, { x: CW / 4, z: -CT / 2, n: [0, -1] },
+  { x: -CW / 2, z: 0, n: [-1, 0] }, { x: CW / 2, z: 0, n: [1, 0] },
+  { x: 0, z: -D / 2, n: [0, 1] }, { x: 0, z: D / 2, n: [0, -1] },
+  { x: -9, z: -D / 2, n: [0, 1] }, { x: 9, z: -D / 2, n: [0, 1] },
+  { x: -9, z: D / 2, n: [0, -1] }, { x: 9, z: D / 2, n: [0, -1] },
+  { x: -W / 2, z: -4.5, n: [1, 0] }, { x: -W / 2, z: 4.5, n: [1, 0] },
+  { x: W / 2, z: -4.5, n: [-1, 0] }, { x: W / 2, z: 4.5, n: [-1, 0] }
+];
+
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#efe6d8');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.05, 120);
+const walkFov = () => camera.aspect < 1 ? 78 : BASE_FOV;
+const UP = new THREE.Vector3(0, 1, 0);
+const ANISO = renderer.capabilities.getMaxAnisotropy();
+
+function tex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
+  return t;
+}
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function wrap(g, text, maxW) {
+  const out = []; let line = '';
+  for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  return out.concat(line);
+}
+function noise(g, w, h, n, a, seed) {
+  let s = seed;
+  for (let i = 0; i < n; i++) { s = s * 16807 % 2147483647; const x = s % w; s = s * 16807 % 2147483647; const y = s % h; g.fillStyle = `rgba(${s % 2 ? '255,255,255' : '80,55,30'},${a})`; g.fillRect(x, y, 2, 2); }
+}
+
+const plasterTex = tex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#d9c6a5'; g.fillRect(0, 0, w, h); noise(g, w, h, 26000, .035, 7);
+  g.fillStyle = 'rgba(110,82,48,.22)'; g.fillRect(0, 0, 2, h);
+  g.fillStyle = 'rgba(255,248,236,.35)'; g.fillRect(2, 0, 1, h);
+});
+plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
+function plaster(rx, ry, tint) { const t = plasterTex.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, color: tint || '#ffffff', roughness: .88, metalness: 0 }); }
+
+const woodTex = tex(1024, 1024, (g, w, h) => {
+  const rows = 8, ph = h / rows; let s = 11;
+  for (let r = 0; r < rows; r++) {
+    let x = -((r * 397) % 600);
+    while (x < w) {
+      s = s * 16807 % 2147483647; const len = 520 + s % 380, tone = s % 18;
+      g.fillStyle = `rgb(${201 - tone},${165 - tone},${122 - tone})`; g.fillRect(x, r * ph, len, ph);
+      for (let k = 0; k < 7; k++) { s = s * 16807 % 2147483647; g.fillStyle = `rgba(120,80,40,${.05 + (s % 5) / 100})`; g.fillRect(x, r * ph + (s % ph), len, 1 + s % 2); }
+      g.fillStyle = 'rgba(90,60,30,.35)'; g.fillRect(x, r * ph, 2, ph);
+      x += len;
+    }
+    g.fillStyle = 'rgba(90,60,30,.3)'; g.fillRect(0, r * ph, w, 2);
+  }
+});
+woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping; woodTex.repeat.set(W / 4, D / 1.6);
+
+const colliders = [];
+function plane(w, h, mat, pos, rot) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(...pos); m.rotation.set(...rot); m.receiveShadow = true; scene.add(m); colliders.push(m); return m;
+}
+plane(W, H, plaster(W / 2.25, H / 2.25), [0, H / 2, -D / 2], [0, 0, 0]);
+plane(W, H, plaster(W / 2.25, H / 2.25), [0, H / 2, D / 2], [0, Math.PI, 0]);
+plane(D, H, plaster(D / 2.25, H / 2.25), [-W / 2, H / 2, 0], [0, Math.PI / 2, 0]);
+plane(D, H, plaster(D / 2.25, H / 2.25), [W / 2, H / 2, 0], [0, -Math.PI / 2, 0]);
+plane(W, D, new THREE.MeshStandardMaterial({ map: woodTex, roughness: .42, metalness: 0 }), [0, 0, 0], [-Math.PI / 2, 0, 0]);
+plane(W, D, new THREE.MeshStandardMaterial({ color: '#f3ece1', roughness: .95 }), [0, H, 0], [Math.PI / 2, 0, 0]);
+
+const midWall = new THREE.Mesh(new THREE.BoxGeometry(CW, CH, CT), plaster(CW / 2.25, CH / 2.25, '#e8d9c0'));
+midWall.position.set(0, CH / 2, 0); midWall.castShadow = midWall.receiveShadow = true;
+scene.add(midWall); colliders.push(midWall);
+
+const led = new THREE.MeshBasicMaterial({ color: '#ffd793', toneMapped: false });
+const trim = new THREE.MeshStandardMaterial({ color: '#b89a72', roughness: .5, metalness: .3 });
+function bar(sx, sy, sz, x, y, z, m) { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(x, y, z); scene.add(b); return b; }
+bar(CW + 0.02, 0.06, CT + 0.02, 0, CH + 0.03, 0, trim);
+for (const z of [-CT / 2 + 0.12, CT / 2 - 0.12]) bar(CW - 0.2, 0.02, 0.05, 0, CH + 0.065, z, led);
+for (const x of [-CW / 2 + 0.12, CW / 2 - 0.12]) bar(0.05, 0.02, CT - 0.2, x, CH + 0.065, 0, led);
+for (const [sx, sz, x, z] of [[W, .1, 0, -D / 2 + .05], [W, .1, 0, D / 2 - .05], [.1, D, -W / 2 + .05, 0], [.1, D, W / 2 - .05, 0]]) {
+  bar(sx, 0.12, sz, x, 0.06, z, trim);
+  const ox = sx === W ? 0 : Math.sign(-x) * .06, oz = sz === D ? 0 : Math.sign(-z) * .06;
+  const lx = sx === W ? W : .02, lz = sz === D ? D : .02;
+  bar(lx, 0.02, lz, x + ox, 0.13, z + oz, led);
+  bar(lx, 0.03, lz, x + ox, H - 0.25, z + oz, led);
+}
+for (const z of [-4.5, 4.5]) bar(W - 3, 0.04, 0.14, 0, H - 0.02, z, led);
+
+scene.add(new THREE.HemisphereLight('#fff3df', '#b8986e', 1.5));
+const sun = new THREE.DirectionalLight('#ffe4b8', 1.6);
+sun.position.set(6, 14, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 11, bottom: -11, near: 1, far: 40 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun);
+for (const x of [-9, 0, 9]) for (const z of [-4.5, 4.5]) { const l = new THREE.PointLight('#ffd294', 6, 10, 1.7); l.position.set(x, H - 0.35, z); scene.add(l); }
+
+const haloTex = tex(512, 352, (g, w, h) => { g.shadowColor = '#fff'; g.shadowBlur = 70; g.fillStyle = '#fff'; rr(g, 80, 80, w - 160, h - 160, 10); g.fill(); g.fill(); });
+const posters = [];
+
+function posterTex(p) {
+  return tex(2048, 1280, (g) => {
+    g.scale(1.6, 1.6); const w = 1280, h = 800;
+    g.fillStyle = '#fbf7f0'; g.fillRect(0, 0, w, h);
+    const rg = g.createRadialGradient(w * .88, h * .12, 0, w * .88, h * .12, w * .7);
+    rg.addColorStop(0, rgba(p.hue, .18)); rg.addColorStop(1, rgba(p.hue, 0)); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ece3d6'; g.fillRect(0, 0, w, 64);
+    ['#e8766c', '#e9b956', '#7cbf6b'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(36 + i * 30, 32, 9, 0, 7); g.fill(); });
+    g.fillStyle = '#fffdf9'; rr(g, 170, 14, w - 340, 36, 18); g.fill();
+    g.fillStyle = '#8b7d6d'; g.font = '500 20px Manrope'; g.fillText(p.id, 196, 39);
+    g.fillStyle = p.hue; rr(g, 64, 104, 40, 40, 10); g.fill();
+    g.fillStyle = '#2b241d'; g.font = '700 30px Manrope'; g.fillText(p.name, 120, 134);
+    g.fillStyle = '#6e6256'; g.font = '600 24px Manrope'; g.textAlign = 'right';
+    g.fillText('Aloqa', w - 64, 134); g.fillText('Imkoniyatlar', w - 180, 134); g.textAlign = 'left';
+    let fs = 116; g.font = `700 ${fs}px Unbounded`;
+    let lines = wrap(g, p.name, 700);
+    while (lines.some(l => g.measureText(l).width > 700)) { fs -= 8; g.font = `700 ${fs}px Unbounded`; lines = wrap(g, p.name, 700); }
+    let y = 300; g.fillStyle = '#2b241d';
+    for (const l of lines) { g.fillText(l, 60, y); y += fs * 1.05; }
+    g.font = '500 34px Manrope'; g.fillStyle = '#5d5146';
+    for (const l of wrap(g, p.about, 620)) { y += 6; g.fillText(l, 64, y); y += 42; }
+    y += 30; g.fillStyle = p.hue; rr(g, 64, y, 300, 70, 14); g.fill();
+    g.fillStyle = '#fff'; g.font = '700 28px Manrope'; g.fillText("Ochib ko'rish", 100, y + 45);
+    g.fillStyle = '#fff'; g.strokeStyle = 'rgba(60,40,20,.12)'; g.lineWidth = 2;
+    rr(g, 840, 200, 376, 520, 20); g.fill(); g.stroke();
+    let s = p.id.length * 977;
+    for (let i = 0; i < 7; i++) {
+      s = s * 16807 % 2147483647; const bh = 60 + s % 260;
+      g.fillStyle = rgba(p.hue, i === 4 ? 1 : .35); rr(g, 872 + i * 46, 680 - bh, 30, bh, 6); g.fill();
+    }
+    g.fillStyle = 'rgba(60,40,20,.12)'; rr(g, 872, 236, 220, 16, 8); g.fill(); rr(g, 872, 268, 150, 16, 8); g.fill();
+  });
+}
+function labelTex(p) {
+  return tex(2048, 320, (g) => {
+    g.scale(2, 2);
+    g.fillStyle = '#2f2720'; g.font = '700 52px Unbounded'; g.fillText(p.name, 8, 64);
+    g.fillStyle = '#6e5a44'; g.font = '600 34px Manrope'; g.fillText(p.sub, 10, 124);
+  });
+}
+function addPoster(p, s) {
+  const n = new THREE.Vector3(s.n[0], 0, s.n[1]);
+  const g = new THREE.Group(); g.position.set(s.x, PY, s.z); g.rotation.y = Math.atan2(n.x, n.z); scene.add(g);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.4545, PH * 1.833),
+    new THREE.MeshBasicMaterial({ map: haloTex, color: GLOW, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  halo.position.z = 0.012; g.add(halo);
+  const side = new THREE.MeshStandardMaterial({ color: '#3a3029', roughness: .35, metalness: .6 });
+  const front = new THREE.MeshBasicMaterial({ map: posterTex(p), toneMapped: false });
+  if (p.img) new THREE.TextureLoader().load(p.img, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
+    const ia = t.image.width / t.image.height, pa = PW / PH;
+    if (ia > pa) { t.repeat.set(pa / ia, 1); t.offset.set((1 - pa / ia) / 2, 0); }
+    else { t.repeat.set(1, ia / pa); t.offset.set(0, (1 - ia / pa) / 2); }
+    front.map.dispose(); front.map = t; front.needsUpdate = true;
+  });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.06), [side, side, side, side, front, side]);
+  box.position.z = 0.08; box.castShadow = true; g.add(box);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.3125), new THREE.MeshBasicMaterial({ map: labelTex(p), transparent: true }));
+  lab.position.set(-PW / 2 + 1, -PH / 2 - 0.36, 0.01); g.add(lab);
+  const light = new THREE.PointLight(GLOW, 3.5, 4, 2); light.position.set(0, -0.2, 0.7); g.add(light);
+  posters.push({ p, box, halo, n, center: g.position.clone().addScaledVector(n, 0.11) });
+}
+
+const avatar = new THREE.Group(); scene.add(avatar);
+const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.2, 6, 16), new THREE.MeshStandardMaterial({ color: '#f6efe4', roughness: .4 }));
+stand.position.y = 0.84; stand.castShadow = true; avatar.add(stand);
+let mixer = null, acts = null;
+const weights = { Idle: 1, Walk: 0, Run: 0 };
+function loadCharacter() {
+  // artifact .glb faylni bermaydi, shuning uchun model base64 JS modul ichida
+  return import('./models/odam-glb.js').then(m => new Promise(done => {
+    const bin = atob(m.default), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    new GLTFLoader().parse(buf.buffer, '', gltf => {
+      const model = gltf.scene;
+      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      const box = new THREE.Box3().setFromObject(model), h = box.max.y - box.min.y;
+      if (h < 1.5 || h > 2.1) model.scale.multiplyScalar(1.8 / h);
+      model.rotation.y = Math.PI;
+      avatar.add(model); stand.visible = false;
+      mixer = new THREE.AnimationMixer(model); acts = {};
+      for (const c of gltf.animations) acts[c.name] = mixer.clipAction(c);
+      for (const k in weights) { acts[k].play(); acts[k].setEffectiveWeight(weights[k]); }
+      done();
+    }, () => done());
+  })).catch(() => {});
+}
+
+const player = { x: -10, z: 6, vx: 0, vz: 0, rot: -1.03 };
+let yaw = -1.03, pitch = 0.16, fp = false;
+let state = 'intro', near = null, current = null, saved = null, tw = null;
+const keys = {}, joy = { x: 0, y: 0, run: false };
+const camRay = new THREE.Raycaster(), tapRay = new THREE.Raycaster();
+const _f = new THREE.Vector3(), _t = new THREE.Vector3(), _o = new THREE.Vector3(), _v = new THREE.Vector3();
+
+function look(dx, dy, s) {
+  yaw -= dx * s;
+  pitch = THREE.MathUtils.clamp(pitch + dy * s, fp ? -1.2 : -0.45, fp ? 1.2 : 0.8);
+}
+function updatePlayer(dt) {
+  let ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+  let iz = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
+  if (keys.ArrowLeft) yaw += 2.2 * dt;
+  if (keys.ArrowRight) yaw -= 2.2 * dt;
+  const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
+  const run = keys.ShiftLeft || keys.ShiftRight || joy.run;
+  const sp = run ? RUN : WALK, sy = Math.sin(yaw), cy = Math.cos(yaw);
+  const tx = (-sy * iz + cy * ix) * sp, tz = (-cy * iz - sy * ix) * sp;
+  const k = 1 - Math.exp(-(l > 0.05 ? 6 : 9) * dt);
+  player.vx += (tx - player.vx) * k; player.vz += (tz - player.vz) * k;
+  player.x += player.vx * dt; player.z += player.vz * dt;
+  const R = 0.35;
+  player.x = THREE.MathUtils.clamp(player.x, -W / 2 + R, W / 2 - R);
+  player.z = THREE.MathUtils.clamp(player.z, -D / 2 + R, D / 2 - R);
+  const hx = CW / 2 + R, hz = CT / 2 + R;
+  if (Math.abs(player.x) < hx && Math.abs(player.z) < hz) {
+    if (hx - Math.abs(player.x) < hz - Math.abs(player.z)) player.x = Math.sign(player.x || 1) * hx;
+    else player.z = Math.sign(player.z || 1) * hz;
+  }
+  const speed = Math.hypot(player.vx, player.vz);
+  if (speed > 0.2) {
+    const target = Math.atan2(-player.vx, -player.vz);
+    let d = target - player.rot; d = Math.atan2(Math.sin(d), Math.cos(d));
+    player.rot += d * Math.min(1, 9 * dt);
+  }
+  avatar.position.set(player.x, 0, player.z);
+  avatar.rotation.y = player.rot;
+  if (!acts) return;
+  const t1 = THREE.MathUtils.clamp(speed / WALK, 0, 1), t2 = THREE.MathUtils.clamp((speed - WALK) / (RUN - WALK), 0, 1);
+  const target = { Idle: 1 - t1, Walk: t1 * (1 - t2), Run: t2 }, wk = 1 - Math.exp(-12 * dt);
+  for (const n in weights) { weights[n] += (target[n] - weights[n]) * wk; acts[n].setEffectiveWeight(weights[n]); }
+  acts.Walk.timeScale = THREE.MathUtils.clamp(speed / WALK_CLIP, 0.6, 1.6);
+  acts.Run.timeScale = THREE.MathUtils.clamp(speed / RUN_CLIP, 0.8, 1.4);
+  mixer.update(dt);
+}
+function updateCamera() {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
+  _f.set(-sy * cp, -sp, -cy * cp);
+  if (fp) {
+    avatar.visible = false;
+    camera.position.set(player.x - sy * 0.15, 1.66, player.z - cy * 0.15);
+    camera.lookAt(camera.position.x + _f.x, 1.66 + _f.y, camera.position.z + _f.z);
+    return;
+  }
+  _t.set(player.x, 1.55, player.z);
+  _o.copy(_f).multiplyScalar(-CAM_DIST).add(_v.set(cy * 0.38, 0.05, -sy * 0.38));
+  let len = _o.length(); _o.divideScalar(len);
+  camRay.set(_t, _o); camRay.far = len;
+  const hit = camRay.intersectObjects(colliders, false)[0];
+  if (hit) len = Math.max(0.3, hit.distance - 0.25);
+  camera.position.copy(_t).addScaledVector(_o, len);
+  avatar.visible = len > 0.7;
+  camera.lookAt(camera.position.x + _f.x, camera.position.y + _f.y, camera.position.z + _f.z);
+}
+function findNear() {
+  let best = null, bd = 1e9;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  for (const q of posters) {
+    const dx = player.x - q.center.x, dz = player.z - q.center.z;
+    if (dx * q.n.x + dz * q.n.z < 0.2) continue;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 3.2 || -(fx * q.n.x + fz * q.n.z) < 0.35) continue;
+    if (dist < bd) { bd = dist; best = q; }
+  }
+  return best;
+}
+function setNear(q) {
+  if (q === near) return;
+  if (near) near.halo.material.opacity = .55;
+  near = q;
+  if (q) q.halo.material.opacity = .85;
+  showControls();
+}
+
+function viewTarget(q) {
+  const a = camera.aspect, f = a < 1 ? 0.88 : 0.8;
+  const need = t => Math.max(PH / (2 * t * f), PW / (2 * t * a * f));
+  let fov = BASE_FOV, d = need(Math.tan(THREE.MathUtils.degToRad(fov) / 2));
+  if (d > VIEW_MAX_D) {
+    const t = Math.max(PH / (2 * VIEW_MAX_D * f), PW / (2 * VIEW_MAX_D * a * f));
+    fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(t)));
+    d = need(Math.tan(THREE.MathUtils.degToRad(fov) / 2));
+  }
+  const pos = q.center.clone().addScaledVector(q.n, d);
+  const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, q.center, UP));
+  return { pos, quat, fov };
+}
+function applyCam(c) { camera.position.copy(c.pos); camera.quaternion.copy(c.quat); camera.fov = c.fov; camera.updateProjectionMatrix(); }
+function tween(a, b, ms, done) {
+  if (reduce || ms === 0) { applyCam(b); done(); return; }
+  tw = { a, b, ms, t0: performance.now(), done };
+}
+function stepTween(now) {
+  const k = Math.min(1, (now - tw.t0) / tw.ms), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+  camera.position.lerpVectors(tw.a.pos, tw.b.pos, e);
+  camera.quaternion.slerpQuaternions(tw.a.quat, tw.b.quat, e);
+  camera.fov = tw.a.fov + (tw.b.fov - tw.a.fov) * e; camera.updateProjectionMatrix();
+  if (k >= 1) { const d = tw.done; tw = null; d(); }
+}
+function openView(q) {
+  if (state !== 'walk' || !q) return;
+  state = 'anim'; current = q; setNear(null);
+  player.vx = player.vz = 0;
+  if (document.pointerLockElement) document.exitPointerLock();
+  avatar.visible = false; showControls();
+  saved = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
+  tween(saved, viewTarget(q), 900, () => { state = 'view'; showViewer(); });
+}
+function closeView() {
+  if (state !== 'view') return;
+  state = 'anim'; const v = $('viewer'); v.classList.remove('on'); v.hidden = true;
+  $('close').hidden = true;
+  const from = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
+  tween(from, saved, 700, () => { camera.fov = walkFov(); camera.updateProjectionMatrix(); state = 'walk'; current = null; showControls(); canvas.focus(); });
+}
+function placeViewer() {
+  renderer.render(scene, camera);
+  const r = canvas.getBoundingClientRect();
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const v = current.box.localToWorld(_v.set(sx * PW / 2, sy * PH / 2, 0.03)).project(camera);
+    const x = (v.x + 1) / 2 * r.width, y = (1 - v.y) / 2 * r.height;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  Object.assign($('viewer').style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
+}
+function showViewer() {
+  const v = $('viewer');
+  $('vsite').innerHTML = siteHTML(current.p);
+  v.hidden = false; placeViewer();
+  requestAnimationFrame(() => v.classList.add('on'));
+  $('close').hidden = false;
+}
+function siteHTML(p) {
+  const tabs = ['Bosh sahifa', 'Imkoniyatlar', 'Aloqa'];
+  return `<div class="s" style="--h:${p.hue}">
+  <header><span class="logo"><i></i>${p.name}</span><nav>${tabs.map((t, i) => `<button data-t="${i}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</nav></header>
+  <section data-p="0"><h1>${p.name}</h1><p>${p.about}</p><button class="cta" data-t="1">Imkoniyatlarni ko'rish</button></section>
+  <section data-p="1" hidden><h2>Imkoniyatlar</h2><ul>${p.feat.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul></section>
+  <section data-p="2" hidden><h2>Aloqa</h2><form><label for="f-name">Ismingiz</label><input id="f-name" autocomplete="name"><label for="f-msg">Xabar</label><textarea id="f-msg" rows="3"></textarea><button class="cta">Yuborish</button><p class="ok" hidden>Xabar tayyor. Bu namunada u hech qayerga yuborilmaydi.</p></form></section>
+  <footer>Namuna sahifa: haqiqiy loyihada bu oynada sayt o'zi ochiladi.</footer></div>`;
+}
+$('vsite').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  const t = b.dataset.t, root = $('vsite');
+  root.querySelectorAll('section').forEach(s => s.hidden = s.dataset.p !== t);
+  root.querySelectorAll('nav button').forEach(n => n.classList.toggle('on', n.dataset.t === t));
+});
+$('vsite').addEventListener('submit', e => { e.preventDefault(); e.target.querySelector('.ok').hidden = false; });
+
+function showControls() {
+  const walk = state === 'walk';
+  $('keys').hidden = coarse || !walk;
+  $('joy').hidden = $('cam').hidden = !coarse || !walk;
+  $('act').hidden = !coarse || !walk;
+  $('act').disabled = !near;
+  $('turn').hidden = !(coarse && state !== 'intro' && innerHeight > innerWidth);
+  $('brand').hidden = $('help').hidden = state === 'view' || state === 'anim';
+  const pr = $('prompt');
+  pr.hidden = !walk || !near;
+  if (near) pr.innerHTML = `${coarse ? '' : '<kbd>E</kbd>'}<span>${near.p.name} saytiga kirish</span>`;
+  $('cam').textContent = fp ? 'FPP' : 'TPP';
+}
+function toggleCam() { fp = !fp; pitch = THREE.MathUtils.clamp(pitch, -0.45, 0.8); showControls(); }
+function tryLock() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+
+addEventListener('keydown', e => {
+  if (state === 'view') { if (e.code === 'Escape') closeView(); return; }
+  if (state !== 'walk') return;
+  keys[e.code] = true;
+  if (e.code === 'KeyE') openView(near);
+  if (e.code === 'KeyV') toggleCam();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+let dragId = null, lastX = 0, lastY = 0, downX = 0, downY = 0, downT = 0, wasLocked = false, joyId = null, joyOX = 0, joyOY = 0;
+const joyEl = $('joy'), knob = $('knob');
+function resetJoy() { joyEl.style.left = joyEl.style.top = joyEl.style.bottom = ''; knob.style.transform = ''; joy.x = joy.y = 0; setRun(false); }
+function setRun(on) { joy.run = on; joyEl.classList.toggle('run', on); $('sprint').hidden = !on; }
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'walk') return;
+  if (e.pointerType === 'touch' && joyId === null && e.clientX < innerWidth * 0.42) {
+    joyId = e.pointerId; joyOX = e.clientX; joyOY = e.clientY;
+    Object.assign(joyEl.style, { left: (joyOX - 60) + 'px', top: (joyOY - 60) + 'px', bottom: 'auto' });
+    return;
+  }
+  if (dragId !== null) return;
+  dragId = e.pointerId; lastX = downX = e.clientX; lastY = downY = e.clientY; downT = performance.now();
+  wasLocked = document.pointerLockElement === canvas;
+  if (e.pointerType === 'mouse' && !wasLocked) tryLock();
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) {
+    const dx = e.clientX - joyOX, dy = e.clientY - joyOY, R = 56, l = Math.hypot(dx, dy), k = l > R ? R / l : 1;
+    joy.x = dx * k / R; joy.y = dy * k / R;
+    // PUBG kabi: barmoqni doiradan tashqariga, oldinga cho'zsa yuguradi
+    if (dy < -R * 1.35 !== joy.run) setRun(dy < -R * 1.35);
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    return;
+  }
+  if (e.pointerId === dragId && document.pointerLockElement !== canvas && state === 'walk') {
+    look(e.clientX - lastX, e.clientY - lastY, e.pointerType === 'touch' ? 0.006 : 0.004);
+    lastX = e.clientX; lastY = e.clientY;
+  }
+});
+document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && state === 'walk') look(e.movementX, e.movementY, 0.0022); });
+function endPointer(e) {
+  if (e.pointerId === joyId) { joyId = null; resetJoy(); }
+  if (e.pointerId !== dragId) return;
+  dragId = null;
+  const tap = Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downT < 300;
+  if (tap && state === 'walk' && (e.pointerType !== 'mouse' || wasLocked)) tapAt(e.clientX, e.clientY, wasLocked);
+}
+addEventListener('pointerup', endPointer);
+addEventListener('pointercancel', endPointer);
+function tapAt(x, y, center) {
+  const ndc = center ? new THREE.Vector2(0, 0) : new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+  tapRay.setFromCamera(ndc, camera);
+  const hit = tapRay.intersectObjects(posters.map(q => q.box).concat(colliders), false)[0];
+  const q = hit && hit.distance < 9 && posters.find(q => q.box === hit.object);
+  if (q) openView(q);
+}
+$('act').addEventListener('click', () => openView(near));
+$('cam').addEventListener('click', toggleCam);
+$('close').addEventListener('click', closeView);
+$('help').addEventListener('click', () => { if (document.pointerLockElement) document.exitPointerLock(); state = 'intro'; $('intro').hidden = false; $('start').textContent = 'Davom etish'; showControls(); });
+function gameMode() {
+  const el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!fs || document.fullscreenElement) return lockLandscape();
+  try { const r = fs.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(lockLandscape, () => {}); } catch (e) {}
+}
+function lockLandscape() { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
+$('start').addEventListener('click', () => { $('intro').hidden = true; state = 'walk'; if (coarse) gameMode(); else tryLock(); canvas.focus(); showControls(); });
+
+$('howto').innerHTML = (coarse
+  ? [['Chap doira', "yurish; oldinga, doiradan tashqariga cho'zsangiz yuguradi"], ["O'ng tomon", 'surib atrofga qarash'], ['Kirish', "rasm yonida bosing yoki rasmning o'ziga teging"], ['TPP / FPP', "kamera: orqadan yoki ko'zdan"]]
+  : [['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'yurish, Shift bilan yugurish'], ['Sichqoncha', 'atrofga qarash'], ['<kbd>E</kbd>', 'yaqindagi saytga kirish'], ['<kbd>V</kbd>', "kamera: orqadan yoki ko'zdan"], ['<kbd>Esc</kbd>', 'saytdan xonaga qaytish']]
+).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
+$('esc').hidden = coarse;
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  if (coarse) { $('turn').hidden = !(state !== 'intro' && innerHeight > innerWidth); if (!$('turn').hidden) { joyId = dragId = null; resetJoy(); } }
+  camera.aspect = innerWidth / innerHeight;
+  if (state === 'view' && current) { applyCam(viewTarget(current)); placeViewer(); }
+  else if (!tw) { camera.fov = walkFov(); camera.updateProjectionMatrix(); }
+}
+addEventListener('resize', resize);
+resize();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  if (tw) stepTween(now);
+  else if (state === 'walk' || state === 'intro') {
+    updatePlayer(state === 'walk' ? dt : 0);
+    if (state === 'intro' && mixer) mixer.update(dt);
+    updateCamera();
+    if (state === 'walk') setNear(findNear());
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+const fontWait = Promise.all(['700 64px Unbounded', '600 32px Manrope', '500 32px Manrope', '700 32px Manrope'].map(f => document.fonts.load(f)));
+await Promise.race([fontWait, new Promise(r => setTimeout(r, 3000))]).catch(() => {});
+PROJECTS.slice(0, SLOTS.length).forEach((p, i) => addPoster(p, SLOTS[i]));
+requestAnimationFrame(frame);
+await loadCharacter();
+$('start').disabled = false; $('start').textContent = 'Xonaga kirish';
+</script>

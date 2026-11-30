@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #efe6d8;
+  --color-card: #fbf6ee;
+  --color-ink: #2f2720;
+  --color-muted: #6e6256;
+  --color-line: rgb(120 92 58 / 0.22);
+  --color-accent: #e2a955;
+  --color-accent-ink: #2a1d0e;
+  --color-danger: #a3402f;
+  --color-ok: #3f7a4a;
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-display: Unbounded, Manrope, sans-serif;
+}
+
+html { background: var(--color-page); color: var(--color-ink); }
+body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+[hidden] { display: none !important; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-card shadow-[0_6px_24px_rgba(90,64,30,0.08)]; }
+  .btn { @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-white/70 px-4 text-sm font-semibold transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply border-transparent bg-accent text-accent-ink hover:bg-[#d99c44]; }
+  .btn-danger { @apply border-danger/30 text-danger hover:bg-danger/5; }
+  .field { @apply grid gap-1.5; }
+  .field > span { @apply text-[13px] font-semibold text-muted; }
+  .input { @apply w-full rounded-xl border border-line bg-white px-3 py-2 text-[15px] outline-none focus:border-accent focus:ring-2 focus:ring-accent/30; }
+}
+
+:focus-visible { outline: 2px solid #b5772a; outline-offset: 2px; }
