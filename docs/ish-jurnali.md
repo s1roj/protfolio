@@ -1,5 +1,11 @@
 # Ish jurnali
 
+## 2026-12-02 — Logo va favicon
+- **Qilindi:** 3 variantdan foydalanuvchi "A: xona"ni tanladi: to'q (#2f2720) yumaloq kvadrat, perspektivadagi xona, orqa devorda amber (#e2a955) ekran. Fayllar: `design/logo/` (`logo.svg`, `logo-512.png`, `logo-toliq.png` — Unbounded yozuv bilan), `site/public/` va `admin/public/` da `favicon.svg` + `favicon.ico` (ichida 32 px PNG), `site/public/apple-touch-icon.png` (180 px, burchaksiz — iOS o'zi yumaloqlaydi). Logo saytdagi "Portfolio" yozuvi oldida, admin sarlavhasida va kirish sahifasida.
+- **Eslatma:** admin Vue shablonida public fayl base'siz yoziladi (`/favicon.svg`), `/admin/` ni Vite o'zi qo'shadi; `/admin/favicon.svg` deb yozilsa build buziladi.
+- **Tekshiruv:** site va admin build; brauzerda sayt brendi, admin kirish (desktop va 360 px), hamma icon fayllari 200/304.
+- **Keyingi qadam:** commit, arxivni qayta yasab serverga yuborish, `update.sh`.
+
 ## 2026-12-02 — Ilova/bot galereyasi, ko'p kishilik xona, 8 ta personaj
 - **Galereya:** `Project.kind` (`site` | `gallery`) va `images` (8 tagacha). Galereyada `url` ixtiyoriy (bot, Play Market), `screenshot` doim `images[0]`, Chrome ishlatilmaydi. API: `POST /api/admin/projects` (`kind: 'gallery', name`), `POST /:id/images` (bitta rasm qo'shadi), `PATCH` (`images`: faqat mavjud rasmlarning yangi tartibi; olib tashlangani diskdan o'chadi). Admin: bo'sh joyda "Sayt / Ilova yoki bot" tanlovi, rasmlarni tartiblash va o'chirish. Plakatda tik skrinshotlardan 3 tasi yonma-yon; ko'rishda Instagram kabi varaqlash (telefonda surish, kompyuterda strelka va klaviatura), nuqtalar, "2 / 4", "Havolani ochish".
 - **Ko'p kishilik xona:** `backend/services/room.js` (`ws`, `/ws`, bitta umumiy xona, holat xotirada). Ism 2-20 belgi, qiyofa `{g: 'm'|'f', v: 0..3}` serverda tekshiriladi, joylashuv 10 Hz paket, 40 xabar/s chegarasi, ping 25 s, 40 kishi chegarasi, boshqa domendan ulanish (Origin != Host) rad etiladi. Klient: `site/src/people.js` (model, animatsiya, ism yorlig'i, ulanish, boshqalarni silliq siljitish). Kirish oynasida: O'g'il/Qiz tugmasi ism oldida, ism maydoni, "boshqa qiyofa" tugmasi; har kirishda tasodifiy qiyofa; personaj kartaning o'ng tomonida yuzi bilan ko'rinadi. Brend yonida "N kishi". Ism va jins localStorage'da.

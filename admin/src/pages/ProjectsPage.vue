@@ -85,7 +85,8 @@ function logout() { auth.clear(); router.replace('/login'); }
   <div class="min-h-dvh">
     <header class="sticky top-0 z-10 border-b border-line bg-page/90 backdrop-blur">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
-        <div class="flex items-baseline gap-2">
+        <div class="flex items-center gap-2">
+          <img src="/favicon.svg" width="28" height="28" alt="" class="rounded-md" />
           <span class="font-display text-lg font-bold tracking-tight">Portfolio</span>
           <span class="text-sm text-muted">boshqaruv</span>
         </div>

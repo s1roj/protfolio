@@ -30,6 +30,7 @@ async function submit() {
   <main class="grid min-h-dvh place-items-center p-4">
     <form class="card grid w-full max-w-sm gap-4 p-7" @submit.prevent="submit">
       <div>
+        <img src="/favicon.svg" width="44" height="44" alt="" class="mb-3 rounded-lg" />
         <h1 class="font-display text-[28px] leading-tight font-bold tracking-tight">Portfolio</h1>
         <p class="text-muted">Boshqaruv paneliga kirish</p>
       </div>
