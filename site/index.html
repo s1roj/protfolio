@@ -23,6 +23,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:600 13px Manrope,sans-serif;color:var(--ink);background:#fffaf2}
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(90,64,30,.12)}
 #brand{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;font:700 15px Unbounded,sans-serif;letter-spacing:-.01em}
+#me{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(max(16px,env(safe-area-inset-right,0px)) + 52px);height:44px;max-width:min(220px,40vw);display:flex;align-items:center;gap:8px;padding:0 14px 0 12px;font-weight:700;font-size:15px}
+#me svg{width:18px;height:18px;flex:none;color:#b5772a}
+#me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #help{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px));width:44px;height:44px;font:700 16px Unbounded,sans-serif}
 #keys{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);padding:12px 14px;display:grid;grid-template-columns:auto auto;gap:7px 12px;align-items:center;font-size:14px;color:var(--muted)}
 #keys span:nth-child(odd){display:flex;gap:4px}
@@ -116,6 +119,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 <canvas id="c" tabindex="0" aria-label="3D portfolio xonasi"></canvas>
 <div id="brand" class="glass"><img src="/favicon.svg" width="24" height="24" alt="">Portfolio<span id="online" hidden></span></div>
 <button id="help" class="glass" aria-label="Boshqaruvni ko'rsatish">?</button>
+<div id="me" class="glass" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span id="mename"></span></div>
 <div id="keys" class="glass" hidden>
   <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>yurish</span>
   <span><kbd>Shift</kbd></span><span>yugurish</span>
@@ -148,7 +152,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
         <input id="name" maxlength="20" autocomplete="nickname" enterkeyhint="go" placeholder="masalan, Aziz" required>
         <button type="button" id="reroll" aria-label="Boshqa qiyofa" title="Boshqa qiyofa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg></button>
       </div>
-      <p class="hint">Ismingiz boshingiz tepasida turadi. Xonadagi boshqa odamlar sizni ko'radi.</p>
+      <p class="hint">Xonadagi boshqa odamlar sizni va boshingiz tepasida ismingizni ko'radi.</p>
       <button id="start" disabled>Yuklanmoqda</button>
     </form>
     <ul id="howto"></ul>

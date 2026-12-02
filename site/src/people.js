@@ -9,7 +9,7 @@ const CLIP_SPEED = { m: [1.01, 2.88], f: [1.21, 2.77] };
 export const LOOKS_PER_GENDER = 4;
 const TAG_Y = 2.05;
 // yorliq boshdan biroz yuqorida: qizlar va o'g'illar bo'yi har xil
-export const tagY = body => (body ? body.height + 0.24 : TAG_Y);
+const tagY = body => (body ? body.height + 0.24 : TAG_Y);
 
 const cache = new Map();
 function loadGltf(url) {
@@ -50,7 +50,7 @@ export function animate(body, speed, dt) {
   body.mixer.update(dt);
 }
 
-export function nameTag(name) {
+function nameTag(name) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const g = c.getContext('2d');
   g.font = '700 46px Manrope, sans-serif';
@@ -65,7 +65,7 @@ export function nameTag(name) {
   s.scale.set(1, 0.25, 1); s.position.y = TAG_Y; s.renderOrder = 3;
   return s;
 }
-export function dropTag(s) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); }
+function dropTag(s) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); }
 
 // Ko'p kishilik xona: serverga ulanadi, boshqalarni sahnada ko'rsatadi, o'z joylashuvini yuborib turadi
 export function createRoom(scene, { onCount, onNote }) {

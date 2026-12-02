@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { W, D, H, CW, CH, CT, SLOTS } from '@shared/slots.js';
-import { WALK, RUN, makeBody, animate, nameTag, dropTag, tagY, randomLook, createRoom } from './people.js';
+import { WALK, RUN, makeBody, animate, randomLook, createRoom } from './people.js';
 
 const PW = 2.8, PH = 1.75, PY = 2.05;
 const BASE_FOV = 60, CAM_DIST = 3, VIEW_MAX_D = 6;
@@ -181,7 +181,7 @@ function addPoster(p, s) {
 const avatar = new THREE.Group(); scene.add(avatar);
 const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.2, 6, 16), new THREE.MeshStandardMaterial({ color: '#f6efe4', roughness: .4 }));
 stand.position.y = 0.84; stand.castShadow = true; avatar.add(stand);
-let body = null, myTag = null, lookReq = 0;
+let body = null, lookReq = 0;
 const me = { name: '', look: null };
 // tez-tez bosilganda eski model kechikib kelib yangisining ustiga tushmasligi uchun lookReq
 async function setMyLook(look) {
@@ -191,11 +191,10 @@ async function setMyLook(look) {
   if (body) body.model.removeFromParent();
   body = b;
   if (b) { avatar.add(b.model); stand.visible = false; }
-  if (myTag) myTag.position.y = tagY(body);
 }
+// o'z ismi boshining tepasida emas (o'ziga xalaqit beradi), ekranning o'ng tepasida; boshqalar uni bosh tepasida ko'radi
 function setMyName(name) {
-  if (myTag) dropTag(myTag);
-  me.name = name; myTag = nameTag(name); myTag.position.y = tagY(body); avatar.add(myTag);
+  me.name = name; $('mename').textContent = name;
 }
 
 // bir vaqtda kirganlar bir-birining ustida turmasin
@@ -410,6 +409,7 @@ function showControls() {
   $('act').disabled = !near;
   $('turn').hidden = !(coarse && state !== 'intro' && innerHeight > innerWidth);
   $('brand').hidden = $('help').hidden = state === 'view' || state === 'anim';
+  $('me').hidden = !walk || !me.name;
   const pr = $('prompt');
   pr.hidden = !walk || !near;
   if (near) pr.innerHTML = `${coarse ? '' : '<kbd>E</kbd>'}<span>${near.p.name} saytiga kirish</span>`;

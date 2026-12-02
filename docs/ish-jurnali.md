@@ -1,5 +1,10 @@
 # Ish jurnali
 
+## 2026-12-02 — O'z ismi ekranning o'ng tepasida
+- **Qilindi:** foydalanuvchi so'rovi bilan o'z ismi endi o'z boshining tepasida chiqmaydi; ekranning o'ng tepasida, "?" tugmasi yonida (`#me`, faqat yurish holatida). Boshqalar ismni avvalgidek bosh tepasida ko'radi.
+- **Tabdagi logo:** `<head>` da allaqachon bor (`favicon.svg`, `favicon.ico`); serverda hali ko'rinmaydi, chunki `update.sh` ishga tushirilmagan.
+- **Tekshiruv:** 3 kishi (2 desktop + telefon): o'z ismi o'ng tepada, boshida yorliq yo'q, boshqalarniki bor.
+
 ## 2026-12-02 — Logo va favicon
 - **Qilindi:** 3 variantdan foydalanuvchi "A: xona"ni tanladi: to'q (#2f2720) yumaloq kvadrat, perspektivadagi xona, orqa devorda amber (#e2a955) ekran. Fayllar: `design/logo/` (`logo.svg`, `logo-512.png`, `logo-toliq.png` — Unbounded yozuv bilan), `site/public/` va `admin/public/` da `favicon.svg` + `favicon.ico` (ichida 32 px PNG), `site/public/apple-touch-icon.png` (180 px, burchaksiz — iOS o'zi yumaloqlaydi). Logo saytdagi "Portfolio" yozuvi oldida, admin sarlavhasida va kirish sahifasida.
 - **Eslatma:** admin Vue shablonida public fayl base'siz yoziladi (`/favicon.svg`), `/admin/` ni Vite o'zi qo'shadi; `/admin/favicon.svg` deb yozilsa build buziladi.
