@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const mongoose = require('mongoose');
 const { createApp } = require('./app');
 const { startScheduler } = require('./services/jobQueue');
+const { attachRoom } = require('./services/room');
 
 for (const key of ['MONGO_URI', 'JWT_SECRET']) {
   if (!process.env[key]) {
@@ -19,7 +20,8 @@ async function main() {
   await startScheduler();
   const port = Number(process.env.PORT) || 5050;
   const host = process.env.HOST || '127.0.0.1';
-  createApp().listen(port, host, () => console.log(`API: http://${host}:${port}`));
+  const server = createApp().listen(port, host, () => console.log(`API: http://${host}:${port}`));
+  attachRoom(server);
 }
 
 main().catch((err) => {

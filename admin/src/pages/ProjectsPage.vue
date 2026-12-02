@@ -11,6 +11,8 @@ const loadError = ref('');
 const selectedSlot = ref(null);
 const selectedId = ref(null);
 const newUrl = ref('');
+const newKind = ref('site');
+const newName = ref('');
 const adding = ref(false);
 const addError = ref('');
 let timer = null;
@@ -46,8 +48,11 @@ function selectProject(p) { selectedId.value = p._id; selectedSlot.value = p.slo
 async function addSite() {
   adding.value = true; addError.value = '';
   try {
-    const { data } = await api.post('/admin/projects', { url: newUrl.value, slot: selectedSlot.value });
-    newUrl.value = '';
+    const body = newKind.value === 'gallery'
+      ? { kind: 'gallery', name: newName.value, slot: selectedSlot.value }
+      : { url: newUrl.value, slot: selectedSlot.value };
+    const { data } = await api.post('/admin/projects', body);
+    newUrl.value = newName.value = '';
     await load();
     selectProject(data);
   } catch (err) {
@@ -136,14 +141,31 @@ function logout() { auth.clear(); router.replace('/login'); }
 
         <template v-else-if="selectedSlot !== null">
           <h2 class="mb-1 font-display text-base font-bold">{{ selectedSlot + 1 }}-joy bo'sh</h2>
-          <p class="mb-4 text-sm text-muted">Sayt manzilini kiriting: rasmi, nomi va tavsifi saytning o'zidan olinadi.</p>
+          <div class="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-line bg-white/60 p-1" role="radiogroup" aria-label="Loyiha turi">
+            <button
+              v-for="k in [['site', 'Sayt'], ['gallery', 'Ilova yoki bot']]" :key="k[0]" type="button" role="radio"
+              :aria-checked="newKind === k[0]"
+              class="h-9 rounded-lg text-sm font-semibold"
+              :class="newKind === k[0] ? 'bg-accent text-accent-ink' : 'text-muted hover:bg-white'"
+              @click="newKind = k[0]; addError = ''"
+            >{{ k[1] }}</button>
+          </div>
+          <p class="mb-4 text-sm text-muted">
+            {{ newKind === 'site'
+              ? "Sayt manzilini kiriting: rasmi, nomi va tavsifi saytning o'zidan olinadi."
+              : "Havolasi yo'q loyiha: nomini yozing, keyin 8 tagacha rasm yuklaysiz. Xonada rasmlar birin-ketin varaqlanadi." }}
+          </p>
           <form class="grid gap-3" @submit.prevent="addSite">
-            <label class="field">
+            <label v-if="newKind === 'site'" class="field">
               <span>Sayt manzili</span>
               <input v-model="newUrl" class="input" placeholder="masalan, elms.tdmau.uz" inputmode="url" autocapitalize="none" required />
             </label>
+            <label v-else class="field">
+              <span>Loyiha nomi</span>
+              <input v-model="newName" class="input" placeholder="masalan, Navbat boti" maxlength="60" required />
+            </label>
             <p v-if="addError" class="text-sm font-semibold text-danger" role="alert">{{ addError }}</p>
-            <button class="btn btn-primary" :disabled="adding">{{ adding ? 'Tekshirilmoqda…' : "Saytni qo'shish" }}</button>
+            <button class="btn btn-primary" :disabled="adding">{{ adding ? 'Tekshirilmoqda…' : newKind === 'site' ? "Saytni qo'shish" : "Loyihani qo'shish" }}</button>
           </form>
           <div v-if="stored.length" class="mt-5 border-t border-line pt-4">
             <p class="mb-2 text-sm font-semibold text-muted">Yoki ombordan qo'ying</p>

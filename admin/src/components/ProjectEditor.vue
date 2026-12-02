@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { api, errorText } from '../api';
 
 const SLOT_COUNT = 16;
+const MAX_IMAGES = 8;
 const props = defineProps({ project: { type: Object, required: true } });
 const emit = defineEmits(['changed', 'removed']);
 
@@ -26,6 +27,8 @@ watch(() => props.project._id, () => { fill(props.project); message.value = erro
 watch(() => props.project.status, (now, before) => { if (before === 'processing' && now !== 'processing') fill(props.project); });
 
 const processing = computed(() => props.project.status === 'processing');
+const gallery = computed(() => props.project.kind === 'gallery');
+const images = computed(() => props.project.images || []);
 const shotUrl = computed(() => props.project.screenshot);
 const pad = (n) => String(n).padStart(2, '0');
 const shotDate = computed(() => {
@@ -71,6 +74,35 @@ function upload(e) {
   return run(() => api.post(`/admin/projects/${props.project._id}/screenshot`, data), "Rasm yuklandi. Haftalik yangilash o'chirildi, aks holda u rasmingizni almashtirib yuboradi");
 }
 
+// rasmlar ketma-ket yuklanadi: biri xato bo'lsa, qolganlari baribir yuklanadi
+async function addImages(e) {
+  const files = [...e.target.files].slice(0, MAX_IMAGES - images.value.length);
+  e.target.value = '';
+  if (!files.length) return;
+  saving.value = true; error.value = ''; message.value = '';
+  let ok = 0;
+  for (const file of files) {
+    const data = new FormData();
+    data.append('image', file);
+    try { await api.post(`/admin/projects/${props.project._id}/images`, data); ok++; } catch (err) { error.value = `${file.name}: ${errorText(err)}`; }
+  }
+  if (ok) message.value = `${ok} ta rasm yuklandi`;
+  saving.value = false;
+  emit('changed');
+}
+
+function setImages(list, okText) {
+  return run(() => api.patch(`/admin/projects/${props.project._id}`, { images: list }), okText);
+}
+function moveImage(i, d) {
+  const list = [...images.value];
+  [list[i], list[i + d]] = [list[i + d], list[i]];
+  return setImages(list, "Tartib o'zgardi");
+}
+function dropImage(i) {
+  return setImages(images.value.filter((_, k) => k !== i), "Rasm o'chirildi");
+}
+
 async function remove() {
   saving.value = true; error.value = '';
   try {
@@ -85,7 +117,29 @@ async function remove() {
 
 <template>
   <form class="grid gap-4" @submit.prevent="save">
-    <div class="overflow-hidden rounded-xl border border-line bg-[#e9dcc7]">
+    <div v-if="gallery" class="grid gap-2">
+      <div class="flex items-baseline justify-between gap-2">
+        <span class="text-[13px] font-semibold text-muted">Rasmlar ({{ images.length }} / {{ MAX_IMAGES }}). Birinchisi plakatda turadi.</span>
+      </div>
+      <p v-if="!images.length" class="rounded-xl border border-dashed border-line px-3 py-6 text-center text-sm text-muted">Rasm yo'q. Yuklanmaguncha loyiha xonada ko'rinmaydi.</p>
+      <ul v-else class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <li v-for="(src, i) in images" :key="src" class="relative overflow-hidden rounded-lg border border-line bg-[#e9dcc7]">
+          <img :src="src" alt="" class="aspect-[3/4] w-full object-cover" />
+          <span class="absolute left-1 top-1 rounded-md bg-ink/70 px-1.5 text-[11px] font-bold text-white">{{ i + 1 }}</span>
+          <div class="absolute inset-x-0 bottom-0 flex justify-between bg-ink/55 p-1">
+            <button type="button" class="grid h-7 w-7 place-items-center rounded-md text-white hover:bg-white/20 disabled:opacity-30" :disabled="saving || i === 0" aria-label="Oldinga surish" @click="moveImage(i, -1)">&larr;</button>
+            <button type="button" class="grid h-7 w-7 place-items-center rounded-md text-white hover:bg-danger" :disabled="saving" aria-label="Rasmni o'chirish" @click="dropImage(i)">&times;</button>
+            <button type="button" class="grid h-7 w-7 place-items-center rounded-md text-white hover:bg-white/20 disabled:opacity-30" :disabled="saving || i === images.length - 1" aria-label="Orqaga surish" @click="moveImage(i, 1)">&rarr;</button>
+          </div>
+        </li>
+      </ul>
+      <label v-if="images.length < MAX_IMAGES" class="btn cursor-pointer justify-self-start" :class="{ 'pointer-events-none opacity-50': saving }">
+        {{ saving ? 'Yuklanmoqda…' : "Rasm qo'shish" }}
+        <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" @change="addImages" />
+      </label>
+    </div>
+
+    <div v-else class="overflow-hidden rounded-xl border border-line bg-[#e9dcc7]">
       <div class="relative aspect-[1.6]">
         <img v-if="shotUrl" :src="shotUrl" alt="" class="absolute inset-0 h-full w-full object-cover" :class="{ 'opacity-40': processing }" />
         <div v-if="processing" class="absolute inset-0 grid place-items-center text-center">
@@ -98,14 +152,18 @@ async function remove() {
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-2 text-[13px]">
+    <div v-if="!gallery" class="flex flex-wrap gap-2 text-[13px]">
       <span v-if="project.embeddable === true" class="rounded-full bg-ok/10 px-2.5 py-1 font-semibold text-ok">Xona ichida ochiladi</span>
       <span v-else-if="project.embeddable === false" class="rounded-full bg-muted/10 px-2.5 py-1 font-semibold text-muted" title="Sayt boshqa sayt ichida ochilishiga ruxsat bermaydi">Yangi oynada ochiladi</span>
       <span v-if="shotDate" class="rounded-full bg-muted/10 px-2.5 py-1 text-muted">Rasm: {{ shotDate }}</span>
     </div>
     <p v-if="project.error" class="rounded-xl bg-danger/8 px-3 py-2 text-sm font-semibold text-danger" role="alert">{{ project.error }}</p>
 
-    <label class="field">
+    <label v-if="gallery" class="field">
+      <span>Havola (ixtiyoriy: bot, Play Market va h.k.)</span>
+      <input v-model="form.url" class="input" inputmode="url" autocapitalize="none" placeholder="masalan, t.me/mening_botim" />
+    </label>
+    <label v-else class="field">
       <span>Sayt manzili</span>
       <input v-model="form.url" class="input" inputmode="url" autocapitalize="none" required />
     </label>
@@ -143,7 +201,7 @@ async function remove() {
     </label>
     <div class="grid gap-2">
       <label class="flex items-center gap-2.5"><input v-model="form.show" type="checkbox" class="h-4 w-4 accent-accent" /> Xonada ko'rsatish</label>
-      <label class="flex items-center gap-2.5"><input v-model="form.auto_refresh" type="checkbox" class="h-4 w-4 accent-accent" /> Rasmni har hafta avtomatik yangilash</label>
+      <label v-if="!gallery" class="flex items-center gap-2.5"><input v-model="form.auto_refresh" type="checkbox" class="h-4 w-4 accent-accent" /> Rasmni har hafta avtomatik yangilash</label>
     </div>
 
     <p v-if="message" class="text-sm font-semibold text-ok" role="status">{{ message }}</p>
@@ -151,18 +209,18 @@ async function remove() {
 
     <div class="flex flex-wrap gap-2">
       <button class="btn btn-primary" :disabled="saving">Saqlash</button>
-      <button type="button" class="btn" :disabled="saving || processing" @click="refresh('shot')">Rasmni yangilash</button>
-      <label class="btn cursor-pointer" :class="{ 'pointer-events-none opacity-50': saving }">
+      <button v-if="!gallery" type="button" class="btn" :disabled="saving || processing" @click="refresh('shot')">Rasmni yangilash</button>
+      <label v-if="!gallery" class="btn cursor-pointer" :class="{ 'pointer-events-none opacity-50': saving }">
         Rasm yuklash
         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="upload" />
       </label>
     </div>
 
     <div class="grid gap-2 border-t border-line pt-4">
-      <div v-if="!confirmFull">
+      <div v-if="!gallery && !confirmFull">
         <button type="button" class="btn" :disabled="saving || processing" @click="confirmFull = true">Nom va tavsifni saytdan qayta olish</button>
       </div>
-      <div v-else class="flex flex-wrap items-center gap-2 text-sm">
+      <div v-else-if="!gallery" class="flex flex-wrap items-center gap-2 text-sm">
         <span>Qo'lda yozganlaringiz saytdagisi bilan almashadi.</span>
         <button type="button" class="btn" @click="refresh('full')">Ha, qayta olish</button>
         <button type="button" class="btn" @click="confirmFull = false">Bekor qilish</button>

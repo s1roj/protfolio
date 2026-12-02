@@ -1,9 +1,20 @@
 const mongoose = require('mongoose');
-const { SLOT_COUNT, DEFAULT_COLOR } = require('../config/constants');
+const { SLOT_COUNT, DEFAULT_COLOR, MAX_GALLERY_IMAGES } = require('../config/constants');
 
 const projectSchema = new mongoose.Schema(
   {
-    url: { type: String, required: true, trim: true, maxlength: 500 },
+    // gallery — havolasiz ilova yoki bot: plakatda va ko'rishda admin yuklagan rasmlar
+    kind: { type: String, enum: ['site', 'gallery'], default: 'site' },
+    // galereyada ixtiyoriy (masalan, bot yoki Play Market havolasi)
+    url: {
+      type: String, trim: true, maxlength: 500, default: '',
+      required: [function () { return this.kind === 'site'; }, 'Sayt manzilini kiriting'],
+    },
+    images: {
+      type: [String],
+      default: [],
+      validate: { validator: (v) => v.length <= MAX_GALLERY_IMAGES, message: `Rasmlar ${MAX_GALLERY_IMAGES} tadan oshmasin` },
+    },
     name: { type: String, trim: true, maxlength: 60, default: '' },
     subtitle: { type: String, trim: true, maxlength: 90, default: '' },
     about: { type: String, trim: true, maxlength: 400, default: '' },
@@ -16,6 +27,7 @@ const projectSchema = new mongoose.Schema(
     // null — xonada emas (ombor)
     slot: { type: Number, min: 0, max: SLOT_COUNT - 1, default: null },
     hidden: { type: Boolean, default: false },
+    // galereyada doim images[0]
     screenshot: { type: String, default: null },
     screenshot_at: { type: Date, default: null },
     // null — hali tekshirilmagan

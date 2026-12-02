@@ -43,9 +43,26 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
   #intro h1{font-size:30px;grid-column:1}
   #intro p{grid-column:1;margin-bottom:12px;font-size:14px}
   #intro ul{grid-column:2;grid-row:1/span 3;margin:0;gap:6px;font-size:13px}
+  #who{grid-column:2;grid-row:1/span 3;margin:0}
+  #who .hint{display:none}
+  #intro ul{display:none}
   #intro li b{min-width:86px}
-  #start{grid-column:1}
 }
+#online{margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(63,122,74,.14);color:#2f6b3c;font:600 12px Manrope,sans-serif;vertical-align:2px}
+#online::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#3f9a55;vertical-align:1px}
+#who{margin:0 0 20px}
+#who label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--muted)}
+#who .row{display:flex;gap:6px;align-items:stretch}
+#sex{display:flex;padding:3px;border:1px solid var(--line);border-radius:12px;background:#fffaf2;flex:none}
+#sex button{height:38px;padding:0 11px;border:0;border-radius:9px;background:none;font-weight:600;font-size:14px;color:var(--muted)}
+#sex button[aria-checked=true]{background:var(--accent);color:var(--on-accent)}
+#name{flex:1;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:600 16px Manrope,sans-serif;color:var(--ink)}
+#name:focus{border-color:#b5772a;outline:none;box-shadow:0 0 0 3px rgba(226,169,85,.3)}
+#reroll{flex:none;width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:#fffaf2}
+#reroll svg{width:20px;height:20px}
+#reroll:active svg{transform:rotate(90deg)}
+#who .hint{margin:8px 0 14px;font-size:13px}
+@media (min-width:900px) and (orientation:landscape){#intro{place-items:center start;padding-left:clamp(32px,7vw,120px)}}
 #start{width:100%;height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font:700 15px Unbounded,sans-serif}
 #start:disabled{opacity:.6;cursor:wait}
 #viewer{position:fixed;opacity:0;transition:opacity .25s;background:#fbf7f0}
@@ -61,6 +78,25 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 #vbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 #vbar a{display:flex;align-items:center;height:44px;padding:0 14px;font-weight:600;color:var(--ink);text-decoration:none}
 #close{height:44px;padding:0 14px;display:flex;gap:10px;align-items:center;font-weight:600}
+#gal{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#fbf7f0}
+#gal .stage{position:relative;min-height:0;background:#2b241d}
+#gal .track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline:none}
+#gal .track::-webkit-scrollbar{display:none}
+#gal .slide{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always}
+#gal .bg{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;filter:blur(36px) brightness(.5) saturate(1.2);transform:translateZ(0)}
+#gal .fg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:clamp(8px,2vh,20px) 0;user-select:none;-webkit-user-drag:none}
+#gal .nav{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;background:rgba(251,246,238,.88);color:var(--ink);font:400 30px/1 Manrope,sans-serif;display:grid;place-items:center;padding-bottom:4px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+#gal .prev{left:12px}#gal .next{right:12px}
+#gal .nav:disabled{opacity:0;pointer-events:none}
+#gal .dots{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:5px 8px;border-radius:99px;background:rgba(20,14,8,.35)}
+#gal .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5);transition:background .2s,transform .2s}
+#gal .dots i.on{background:#fff;transform:scale(1.2)}
+#gal .count{position:absolute;left:12px;top:12px;padding:3px 10px;border-radius:99px;background:rgba(20,14,8,.5);color:#fff;font:600 12px Manrope,sans-serif}
+#gal .info{padding:10px clamp(12px,2vw,20px);border-top:1px solid var(--line)}
+#gal h2{margin:0;font:700 clamp(15px,1.8vw,20px)/1.2 Unbounded,sans-serif;letter-spacing:-.01em}
+#gal .info p{margin:2px 0 0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (pointer:coarse){#gal .nav{display:none}}
+@media (max-height:500px){#gal .info{padding:6px 12px}#gal .info p{-webkit-line-clamp:1}}
 #note{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:8px 14px;font-size:14px;color:var(--muted);max-width:calc(100% - 140px);text-align:center}
 #act:disabled{opacity:.4;cursor:default}
 #turn{position:fixed;inset:0;z-index:5;display:grid;place-items:center;align-content:center;gap:18px;padding:24px;text-align:center;background:var(--bg)}
@@ -74,7 +110,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D portfolio xonasi"></canvas>
-<div id="brand" class="glass">Portfolio</div>
+<div id="brand" class="glass">Portfolio <span id="online" hidden></span></div>
 <button id="help" class="glass" aria-label="Boshqaruvni ko'rsatish">?</button>
 <div id="keys" class="glass" hidden>
   <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>yurish</span>
@@ -98,8 +134,20 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
   <div class="card glass">
     <h1>Portfolio</h1>
     <p>Xonada aylaning, devordagi ekranlarga yaqinlashing va saytning ichiga kirib ishlatib ko'ring.</p>
+    <form id="who" novalidate>
+      <label for="name">Ismingiz</label>
+      <div class="row">
+        <div id="sex" role="radiogroup" aria-label="Personaj">
+          <button type="button" role="radio" data-g="m" aria-checked="true">O'g'il</button>
+          <button type="button" role="radio" data-g="f" aria-checked="false">Qiz</button>
+        </div>
+        <input id="name" maxlength="20" autocomplete="nickname" enterkeyhint="go" placeholder="masalan, Aziz" required>
+        <button type="button" id="reroll" aria-label="Boshqa qiyofa" title="Boshqa qiyofa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg></button>
+      </div>
+      <p class="hint">Ismingiz boshingiz tepasida turadi. Xonadagi boshqa odamlar sizni ko'radi.</p>
+      <button id="start" disabled>Yuklanmoqda</button>
+    </form>
     <ul id="howto"></ul>
-    <button id="start" disabled>Yuklanmoqda</button>
   </div>
 </div>
 <script type="module" src="/src/main.js"></script>

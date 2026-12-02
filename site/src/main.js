@@ -1,12 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { W, D, H, CW, CH, CT, SLOTS } from '@shared/slots.js';
+import { WALK, RUN, makeBody, animate, nameTag, dropTag, tagY, randomLook, createRoom } from './people.js';
 
 const PW = 2.8, PH = 1.75, PY = 2.05;
 const BASE_FOV = 60, CAM_DIST = 3, VIEW_MAX_D = 6;
-// tezliklar m/s; animatsiyaning tabiiy tezligi 1,01 va 2,88 m/s (oyoq sirpanmasligi uchun)
-const WALK = 1.3, RUN = 3.4, WALK_CLIP = 1.01, RUN_CLIP = 2.88;
 const GLOW = '#ffc46b';
 const coarse = matchMedia('(pointer:coarse)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -122,6 +120,35 @@ function coverFit(t) {
   if (ia > pa) { t.repeat.set(pa / ia, 1); t.offset.set((1 - pa / ia) / 2, 0); }
   else { t.repeat.set(1, ia / pa); t.offset.set(0, 1 - ia / pa); }
 }
+function loadImg(src) {
+  return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+}
+// telefon skrinshotlari tik: plakatda 3 tagachasi yonma-yon turadi; yotiq rasm bo'lsa oddiy cover
+async function galleryTex(p) {
+  const imgs = (await Promise.all((p.images || []).slice(0, 3).map(loadImg))).filter(Boolean);
+  const tall = imgs.filter(i => i.height > i.width * 1.05);
+  if (!tall.length || tall[0] !== imgs[0]) return null;
+  return tex(2048, 1280, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#fbf7f0'); bg.addColorStop(1, '#efe3cf');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = p.color; g.fillRect(0, 0, w, 16);
+    let ih = h - 200, gap = 80;
+    const ws = tall.map(i => ih * i.width / i.height);
+    let total = ws.reduce((a, b) => a + b, 0) + gap * (tall.length - 1);
+    const k = Math.min(1, (w - 200) / total);
+    ih *= k; gap *= k; total *= k;
+    let x = (w - total) / 2;
+    const y = (h - ih) / 2 + 8;
+    tall.forEach((img, n) => {
+      const iw = ws[n] * k, r = iw * 0.07;
+      g.save(); g.shadowColor = 'rgba(70,48,20,.28)'; g.shadowBlur = 50; g.shadowOffsetY = 18;
+      g.fillStyle = '#fff'; rr(g, x, y, iw, ih, r); g.fill(); g.restore();
+      g.save(); rr(g, x, y, iw, ih, r); g.clip(); g.drawImage(img, x, y, iw, ih); g.restore();
+      x += iw + gap;
+    });
+  });
+}
 function labelTex(p) {
   return tex(2048, 320, (g) => {
     g.scale(2, 2);
@@ -137,10 +164,12 @@ function addPoster(p, s) {
   halo.position.z = 0.012; g.add(halo);
   const side = new THREE.MeshStandardMaterial({ color: '#3a3029', roughness: .35, metalness: .6 });
   const front = new THREE.MeshBasicMaterial({ map: placeholderTex(p), toneMapped: false });
-  new THREE.TextureLoader().load(p.screenshot, t => {
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; coverFit(t);
-    front.map.dispose(); front.map = t; front.needsUpdate = true;
+  const setMap = t => { front.map.dispose(); front.map = t; front.needsUpdate = true; };
+  const loadShot = () => new THREE.TextureLoader().load(p.screenshot, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; coverFit(t); setMap(t);
   });
+  if (p.kind === 'gallery') galleryTex(p).then(t => t ? setMap(t) : loadShot());
+  else loadShot();
   const box = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.06), [side, side, side, side, front, side]);
   box.position.z = 0.08; box.castShadow = true; g.add(box);
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.3125), new THREE.MeshBasicMaterial({ map: labelTex(p), transparent: true }));
@@ -152,26 +181,25 @@ function addPoster(p, s) {
 const avatar = new THREE.Group(); scene.add(avatar);
 const stand = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.2, 6, 16), new THREE.MeshStandardMaterial({ color: '#f6efe4', roughness: .4 }));
 stand.position.y = 0.84; stand.castShadow = true; avatar.add(stand);
-let mixer = null, acts = null;
-const weights = { Idle: 1, Walk: 0, Run: 0 };
-function loadCharacter() {
-  return new Promise(done => {
-    new GLTFLoader().load('/models/odam.glb', gltf => {
-      const model = gltf.scene;
-      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      const box = new THREE.Box3().setFromObject(model), h = box.max.y - box.min.y;
-      if (h < 1.5 || h > 2.1) model.scale.multiplyScalar(1.8 / h);
-      model.rotation.y = Math.PI;
-      avatar.add(model); stand.visible = false;
-      mixer = new THREE.AnimationMixer(model); acts = {};
-      for (const c of gltf.animations) acts[c.name] = mixer.clipAction(c);
-      for (const k in weights) { acts[k].play(); acts[k].setEffectiveWeight(weights[k]); }
-      done();
-    }, undefined, () => done());
-  });
+let body = null, myTag = null, lookReq = 0;
+const me = { name: '', look: null };
+// tez-tez bosilganda eski model kechikib kelib yangisining ustiga tushmasligi uchun lookReq
+async function setMyLook(look) {
+  me.look = look;
+  const req = ++lookReq, b = await makeBody(look);
+  if (req !== lookReq) return;
+  if (body) body.model.removeFromParent();
+  body = b;
+  if (b) { avatar.add(b.model); stand.visible = false; }
+  if (myTag) myTag.position.y = tagY(body);
+}
+function setMyName(name) {
+  if (myTag) dropTag(myTag);
+  me.name = name; myTag = nameTag(name); myTag.position.y = tagY(body); avatar.add(myTag);
 }
 
-const player = { x: -10, z: 6, vx: 0, vz: 0, rot: -1.03 };
+// bir vaqtda kirganlar bir-birining ustida turmasin
+const player = { x: -10 + (Math.random() - 0.5) * 3, z: 6 + (Math.random() - 0.5) * 2, vx: 0, vz: 0, rot: -1.03, speed: 0 };
 let yaw = -1.03, pitch = 0.16, fp = false;
 let state = 'intro', near = null, current = null, saved = null, tw = null;
 const keys = {}, joy = { x: 0, y: 0, run: false };
@@ -208,16 +236,12 @@ function updatePlayer(dt) {
     let d = target - player.rot; d = Math.atan2(Math.sin(d), Math.cos(d));
     player.rot += d * Math.min(1, 9 * dt);
   }
+  player.speed = speed;
   avatar.position.set(player.x, 0, player.z);
   avatar.rotation.y = player.rot;
-  if (!acts) return;
-  const t1 = THREE.MathUtils.clamp(speed / WALK, 0, 1), t2 = THREE.MathUtils.clamp((speed - WALK) / (RUN - WALK), 0, 1);
-  const target = { Idle: 1 - t1, Walk: t1 * (1 - t2), Run: t2 }, wk = 1 - Math.exp(-12 * dt);
-  for (const n in weights) { weights[n] += (target[n] - weights[n]) * wk; acts[n].setEffectiveWeight(weights[n]); }
-  acts.Walk.timeScale = THREE.MathUtils.clamp(speed / WALK_CLIP, 0.6, 1.6);
-  acts.Run.timeScale = THREE.MathUtils.clamp(speed / RUN_CLIP, 0.8, 1.4);
-  mixer.update(dt);
+  if (body) animate(body, speed, dt);
 }
+const wideIntro = () => innerWidth >= 900 && innerWidth > innerHeight;
 function updateCamera() {
   const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
   _f.set(-sy * cp, -sp, -cy * cp);
@@ -227,8 +251,9 @@ function updateCamera() {
     camera.lookAt(camera.position.x + _f.x, 1.66 + _f.y, camera.position.z + _f.z);
     return;
   }
-  _t.set(player.x, 1.55, player.z);
-  _o.copy(_f).multiplyScalar(-CAM_DIST).add(_v.set(cy * 0.38, 0.05, -sy * 0.38));
+  const side = state === 'intro' && wideIntro() ? -1.15 : 0.38;
+  _t.set(player.x, state === 'intro' ? 1.4 : 1.55, player.z);
+  _o.copy(_f).multiplyScalar(state === 'intro' ? -2.6 : -CAM_DIST).add(_v.set(cy * side, 0.05, -sy * side));
   let len = _o.length(); _o.divideScalar(len);
   camRay.set(_t, _o); camRay.far = len;
   const hit = camRay.intersectObjects(colliders, false)[0];
@@ -293,6 +318,7 @@ function openView(q) {
 }
 function closeView() {
   if (state !== 'view') return;
+  galGo = null;
   state = 'anim'; const v = $('viewer'); v.classList.remove('on'); v.hidden = true;
   $('vbar').hidden = true; $('vbody').replaceChildren();
   const from = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
@@ -309,11 +335,51 @@ function placeViewer() {
   }
   Object.assign($('viewer').style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
 }
+let galGo = null;
+function showGallery(p, body) {
+  body.innerHTML = '<div id="gal"><div class="stage"><div class="track" tabindex="0" aria-label="Loyiha rasmlari"></div>'
+    + '<button class="nav prev" aria-label="Oldingi rasm">&#8249;</button><button class="nav next" aria-label="Keyingi rasm">&#8250;</button>'
+    + '<div class="dots"></div><span class="count"></span></div><div class="info"><h2></h2><p></p></div></div>';
+  const track = body.querySelector('.track'), dots = body.querySelector('.dots'), count = body.querySelector('.count');
+  for (const src of p.images) {
+    const s = document.createElement('div'); s.className = 'slide';
+    const bg = new Image(); bg.className = 'bg'; bg.src = src; bg.alt = ''; bg.setAttribute('aria-hidden', 'true');
+    const fg = new Image(); fg.className = 'fg'; fg.src = src; fg.alt = p.name; fg.draggable = false;
+    s.append(bg, fg); track.append(s);
+    dots.append(document.createElement('i'));
+  }
+  body.querySelector('h2').textContent = p.name;
+  body.querySelector('p').textContent = p.about || p.subtitle;
+  const n = p.images.length;
+  let idx = 0;
+  const mark = () => {
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === idx));
+    count.textContent = `${idx + 1} / ${n}`;
+    body.querySelector('.prev').disabled = idx === 0;
+    body.querySelector('.next').disabled = idx === n - 1;
+  };
+  galGo = (i, instant) => {
+    idx = THREE.MathUtils.clamp(i, 0, n - 1); mark();
+    track.scrollTo({ left: idx * track.clientWidth, behavior: instant || reduce ? 'instant' : 'smooth' });
+  };
+  galGo.step = d => galGo(idx + d);
+  galGo.again = () => galGo(idx, true);
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (i !== idx) { idx = i; mark(); }
+  }, { passive: true });
+  body.querySelector('.prev').addEventListener('click', () => galGo.step(-1));
+  body.querySelector('.next').addEventListener('click', () => galGo.step(1));
+  dots.hidden = count.hidden = n < 2;
+  mark();
+}
 function showViewer() {
   const v = $('viewer'), p = current.p, body = $('vbody');
   $('vshot').style.backgroundImage = `url("${p.screenshot}")`;
   body.replaceChildren();
-  if (p.embeddable !== false) {
+  if (p.kind === 'gallery') {
+    showGallery(p, body);
+  } else if (p.embeddable !== false) {
     const f = document.createElement('iframe');
     // allow-top-navigation yo'q: ichidagi sayt portfolio sahifasini boshqa joyga olib ketolmaydi
     f.sandbox = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads';
@@ -330,7 +396,8 @@ function showViewer() {
     body.querySelector('a').href = p.url;
   }
   $('vopen').href = p.url;
-  $('vopen').hidden = p.embeddable === false;
+  $('vopen').textContent = p.kind === 'gallery' ? 'Havolani ochish' : 'Yangi oynada';
+  $('vopen').hidden = p.kind === 'gallery' ? !p.url : p.embeddable === false;
   v.hidden = false; placeViewer();
   requestAnimationFrame(() => v.classList.add('on'));
   $('vbar').hidden = false;
@@ -352,7 +419,11 @@ function toggleCam() { fp = !fp; pitch = THREE.MathUtils.clamp(pitch, -0.45, 0.8
 function tryLock() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 
 addEventListener('keydown', e => {
-  if (state === 'view') { if (e.code === 'Escape') closeView(); return; }
+  if (state === 'view') {
+    if (e.code === 'Escape') closeView();
+    if (galGo && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) galGo.step(e.code === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
   if (state !== 'walk') return;
   keys[e.code] = true;
   if (e.code === 'KeyE') openView(near);
@@ -412,13 +483,44 @@ $('act').addEventListener('click', () => openView(near));
 $('cam').addEventListener('click', toggleCam);
 $('close').addEventListener('click', closeView);
 $('help').addEventListener('click', () => { if (document.pointerLockElement) document.exitPointerLock(); state = 'intro'; $('intro').hidden = false; $('start').textContent = 'Davom etish'; showControls(); });
+
+// --- kim kirdi: ism, o'g'il/qiz, tasodifiy qiyofa ---
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* maxfiy oyna */ } },
+};
+const nameInput = $('name');
+nameInput.value = store.get('portfolio_name');
+function pickGender(g) {
+  for (const b of document.querySelectorAll('#sex button')) b.setAttribute('aria-checked', String(b.dataset.g === g));
+  if (!me.look || me.look.g !== g) setMyLook(randomLook(g));
+}
+document.querySelectorAll('#sex button').forEach(b => b.addEventListener('click', () => pickGender(b.dataset.g)));
+$('reroll').addEventListener('click', () => setMyLook(randomLook(me.look.g, me.look)));
+nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
+
+let onNoteTimer = 0;
+const room = createRoom(scene, {
+  onCount: n => { $('online').textContent = n > 1 ? `${n} kishi` : ''; $('online').hidden = n < 2; },
+  onNote: t => { const n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(onNoteTimer); onNoteTimer = setTimeout(() => { n.hidden = true; }, 5000); },
+});
+
+$('who').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = nameInput.value.replace(/\s+/g, ' ').trim();
+  if (name.length < 2) { nameInput.setCustomValidity('Ismingizni yozing (kamida 2 harf)'); nameInput.reportValidity(); return; }
+  nameInput.value = name;
+  store.set('portfolio_name', name); store.set('portfolio_g', me.look.g);
+  if (name !== me.name) setMyName(name);
+  room.join(() => ({ t: 'join', name: me.name, look: me.look, pos: { x: player.x, z: player.z } }));
+  $('intro').hidden = true; state = 'walk'; if (coarse) gameMode(); else tryLock(); canvas.focus(); showControls();
+});
 function gameMode() {
   const el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!fs || document.fullscreenElement) return lockLandscape();
   try { const r = fs.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(lockLandscape, () => {}); } catch (e) {}
 }
 function lockLandscape() { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
-$('start').addEventListener('click', () => { $('intro').hidden = true; state = 'walk'; if (coarse) gameMode(); else tryLock(); canvas.focus(); showControls(); });
 
 $('howto').innerHTML = (coarse
   ? [['Chap doira', "yurish; oldinga, doiradan tashqariga cho'zsangiz yuguradi"], ["O'ng tomon", 'surib atrofga qarash'], ['Kirish', "rasm yonida bosing yoki rasmning o'ziga teging"], ['TPP / FPP', "kamera: orqadan yoki ko'zdan"]]
@@ -430,7 +532,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   if (coarse) { $('turn').hidden = !(state !== 'intro' && innerHeight > innerWidth); if (!$('turn').hidden) { joyId = dragId = null; resetJoy(); } }
   camera.aspect = innerWidth / innerHeight;
-  if (state === 'view' && current) { applyCam(viewTarget(current)); placeViewer(); }
+  if (state === 'view' && current) { applyCam(viewTarget(current)); placeViewer(); if (galGo) galGo.again(); }
   else if (!tw) { camera.fov = walkFov(); camera.updateProjectionMatrix(); }
 }
 addEventListener('resize', resize);
@@ -441,11 +543,15 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   if (tw) stepTween(now);
   else if (state === 'walk' || state === 'intro') {
+    // kirish oynasida personaj kameraga qarab turadi: tanlangan qiyofa ko'rinsin
+    if (state === 'intro') player.rot = yaw + Math.PI - 0.45;
     updatePlayer(state === 'walk' ? dt : 0);
-    if (state === 'intro' && mixer) mixer.update(dt);
+    if (state === 'intro' && body) body.mixer.update(dt);
     updateCamera();
     if (state === 'walk') setNear(findNear());
   }
+  room.update(dt);
+  room.send(now, player.x, player.z, player.rot, state === 'walk' ? player.speed : 0);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -465,5 +571,7 @@ const fontWait = Promise.all(['700 64px Unbounded', '600 32px Manrope'].map(f =>
 const [projects] = await Promise.all([loadProjects(), Promise.race([fontWait, new Promise(r => setTimeout(r, 3000))]).catch(() => {})]);
 for (const p of projects) if (SLOTS[p.slot]) addPoster(p, SLOTS[p.slot]);
 requestAnimationFrame(frame);
-await loadCharacter();
+const g0 = store.get('portfolio_g') === 'f' ? 'f' : 'm';
+for (const b of document.querySelectorAll('#sex button')) b.setAttribute('aria-checked', String(b.dataset.g === g0));
+await setMyLook(randomLook(g0));
 $('start').disabled = false; $('start').textContent = 'Xonaga kirish';

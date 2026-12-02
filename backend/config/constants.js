@@ -10,5 +10,18 @@ module.exports = {
   REFRESH_CHECK_MS: 60 * 60 * 1000,
   DEFAULT_COLOR: '#7a6148',
   MAX_UPLOAD_BYTES: 5 * 1024 * 1024,
+  MAX_GALLERY_IMAGES: 8,
   TOKEN_TTL: '12h',
+  // ko'p kishilik xona; HALF_W/HALF_D — shared/slots.js dagi W/2 va D/2
+  ROOM: {
+    MAX_PLAYERS: 40,
+    LOOKS_PER_GENDER: 4,
+    NAME_MIN: 2,
+    NAME_MAX: 20,
+    TICK_HZ: 10,
+    MSG_PER_SEC: 40,
+    PING_MS: 25_000,
+    HALF_W: 13.5,
+    HALF_D: 9,
+  },
 };

@@ -101,3 +101,42 @@ test("o'chirish", async () => {
   assert.equal((await api('GET', `/api/admin/projects/${p._id}`)).status, 404);
   assert.equal((await api('GET', '/api/admin/projects/notogri-id')).status, 404);
 });
+
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4b40000000049454e44ae426082', 'hex');
+
+async function upload(id) {
+  const form = new FormData();
+  form.append('image', new Blob([PNG], { type: 'image/png' }), 'a.png');
+  const res = await fetch(`${base}/api/admin/projects/${id}/images`, { method: 'POST', headers: { authorization: 'Bearer ' + token }, body: form });
+  return { status: res.status, body: await res.json() };
+}
+
+test('galereya: havolasiz yaratiladi, rasmlar qo\'shiladi, tartiblanadi va o\'chiriladi', async () => {
+  assert.equal((await api('POST', '/api/admin/projects', { kind: 'gallery', slot: 9 })).status, 400);
+  const g = await api('POST', '/api/admin/projects', { kind: 'gallery', name: 'Bot', slot: 9 });
+  assert.equal(g.status, 201);
+  assert.equal(g.body.url, '');
+  assert.equal(g.body.status, 'ready');
+
+  const id = g.body._id;
+  await upload(id);
+  const two = await upload(id);
+  assert.equal(two.body.images.length, 2);
+  assert.equal(two.body.screenshot, two.body.images[0]);
+
+  const [a, b] = two.body.images;
+  const re = await api('PATCH', `/api/admin/projects/${id}`, { images: [b, a], url: 't.me/sinov_bot' });
+  assert.equal(re.body.screenshot, b);
+  assert.equal(re.body.url, 'https://t.me/sinov_bot');
+  assert.equal((await api('PATCH', `/api/admin/projects/${id}`, { images: [b, '/uploads/shots/begona.jpg'] })).status, 400);
+
+  const one = await api('PATCH', `/api/admin/projects/${id}`, { images: [a], url: '' });
+  assert.deepEqual(one.body.images, [a]);
+  assert.equal(one.body.url, '');
+
+  assert.equal((await api('POST', `/api/admin/projects/${id}/refresh`, {})).status, 404);
+  const pub = (await api('GET', '/api/projects', null, false)).body.find((x) => x.id === id);
+  assert.equal(pub.kind, 'gallery');
+  assert.deepEqual(pub.images, [a]);
+  assert.equal((await api('DELETE', `/api/admin/projects/${id}`)).status, 204);
+});

@@ -17,6 +17,7 @@ adminRouter.get('/:id', c.getOne);
 adminRouter.patch('/:id', c.update);
 adminRouter.post('/:id/refresh', c.refresh);
 adminRouter.post('/:id/screenshot', upload.single('image'), c.uploadShot);
+adminRouter.post('/:id/images', upload.single('image'), c.addImage);
 adminRouter.delete('/:id', c.remove);
 
 module.exports = { publicRouter, adminRouter };

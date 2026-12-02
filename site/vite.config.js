@@ -11,6 +11,6 @@ export default defineConfig({
     strictPort: true,
     host: true,
     fs: { allow: ['..'] },
-    proxy: { '/api': api, '/uploads': api },
+    proxy: { '/api': api, '/uploads': api, '/ws': { target: api.replace('http', 'ws'), ws: true } },
   },
 });
