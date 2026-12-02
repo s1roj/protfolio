@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { W, D, H, CW, CH, CT, SLOTS } from '@shared/slots.js';
-import { WALK, RUN, makeBody, animate, randomLook, createRoom } from './people.js';
+import { WALK, RUN, EMOTES, makeBody, animate, playEmote, loadEmotes, randomLook, createRoom } from './people.js';
 
 const PW = 2.8, PH = 1.75, PY = 2.05;
 const BASE_FOV = 60, CAM_DIST = 3, VIEW_MAX_D = 6;
@@ -410,6 +410,9 @@ function showControls() {
   $('turn').hidden = !(coarse && state !== 'intro' && innerHeight > innerWidth);
   $('brand').hidden = $('help').hidden = state === 'view' || state === 'anim';
   $('me').hidden = !walk || !me.name;
+  $('emo').hidden = $('talk').hidden = !coarse || !walk;
+  $('chat').hidden = !walk;
+  if (!walk) { closeWheel(); closeChat(); }
   const pr = $('prompt');
   pr.hidden = !walk || !near;
   if (near) pr.innerHTML = `${coarse ? '' : '<kbd>E</kbd>'}<span>${near.p.name} saytiga kirish</span>`;
@@ -419,12 +422,20 @@ function toggleCam() { fp = !fp; pitch = THREE.MathUtils.clamp(pitch, -0.45, 0.8
 function tryLock() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 
 addEventListener('keydown', e => {
+  if (e.target === chatIn) return;
   if (state === 'view') {
     if (e.code === 'Escape') closeView();
     if (galGo && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) galGo.step(e.code === 'ArrowLeft' ? -1 : 1);
     return;
   }
   if (state !== 'walk') return;
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.code === 'KeyT') { e.preventDefault(); openChat(); return; }
+    if (e.code === 'KeyR') { if (!e.repeat) { if ($('wheel').hidden) openWheel(); else { closeWheel(); tryLock(); } } return; }
+    const d = /^(Digit|Numpad)([1-6])$/.exec(e.code);
+    if (d) { if (!e.repeat) { const was = !$('wheel').hidden; doEmote(+d[2] - 1); if (was) tryLock(); } return; }
+  }
+  if (e.code === 'Escape') closeWheel();
   keys[e.code] = true;
   if (e.code === 'KeyE') openView(near);
   if (e.code === 'KeyV') toggleCam();
@@ -480,6 +491,68 @@ function tapAt(x, y, center) {
   if (q) openView(q);
 }
 $('act').addEventListener('click', () => openView(near));
+
+// --- emotsiyalar: R yoki o'ngdagi tugma aylanani ochadi, 1-6 darhol bajaradi ---
+const EMOTE_ICONS = [
+  '<path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+  '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>',
+  '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  '<circle cx="12" cy="12" r="10"/><path d="M18 13a6 6 0 0 1-12 0Z"/><path d="M9 9h.01M15 9h.01"/>',
+  '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><path d="M9 9h.01M15 9h.01"/>',
+  '<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><path d="M7.5 8 10 9M14 9l2.5-1"/><path d="M9 10.5h.01M15 10.5h.01"/>',
+];
+const ring = $('wheel').querySelector('.ring');
+ring.innerHTML = EMOTES.map((label, i) => {
+  const a = i / EMOTES.length * Math.PI * 2;
+  return `<button type="button" class="glass" role="menuitem" data-e="${i}" style="left:${50 + 34 * Math.sin(a)}%;top:${50 - 34 * Math.cos(a)}%"><kbd>${i + 1}</kbd><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMOTE_ICONS[i]}</svg><span>${label}</span></button>`;
+}).join('') + '<span class="mid">Emotsiya</span>';
+let lastEmote = 0;
+function doEmote(i) {
+  closeWheel();
+  const now = performance.now();
+  if (!body || player.speed > 0.3 || now - lastEmote < 500) return;
+  lastEmote = now;
+  playEmote(body, i);
+  room.emote(i);
+}
+function openWheel() { closeChat(); $('wheel').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
+function closeWheel() { $('wheel').hidden = true; }
+ring.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { doEmote(+b.dataset.e); if (!coarse) tryLock(); } });
+$('wheel').addEventListener('click', e => { if (e.target === $('wheel') || e.target === ring) { closeWheel(); if (!coarse) tryLock(); } });
+$('emo').addEventListener('click', () => ($('wheel').hidden ? openWheel() : closeWheel()));
+
+// --- chat: T yoki o'ngdagi tugma ochadi, Enter yuboradi, Esc yopadi ---
+const chatIn = $('chatin');
+function openChat() {
+  closeWheel();
+  for (const k in keys) keys[k] = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('chat').classList.add('typing'); $('chatform').hidden = false; chatIn.focus();
+}
+function closeChat(relock) {
+  if ($('chatform').hidden) return;
+  $('chat').classList.remove('typing'); $('chatform').hidden = true; chatIn.blur();
+  if (relock && !coarse) { tryLock(); canvas.focus(); }
+}
+$('chatform').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = chatIn.value.replace(/\s+/g, ' ').trim();
+  if (text && !room.chat(text)) showNote('Chat hozir ishlamayapti, biroz kuting');
+  chatIn.value = '';
+  closeChat(true);
+});
+chatIn.addEventListener('keydown', e => { if (e.code === 'Escape') { e.preventDefault(); closeChat(true); } });
+$('talk').addEventListener('click', () => ($('chatform').hidden ? openChat() : closeChat()));
+function addChat({ name, text, mine }) {
+  const li = document.createElement('li'), b = document.createElement('b');
+  b.textContent = name;
+  li.append(b, text);
+  if (mine) li.className = 'mine';
+  const log = $('chatlog');
+  log.append(li);
+  while (log.children.length > 30) log.firstChild.remove();
+  setTimeout(() => li.classList.add('old'), 12000);
+}
 $('cam').addEventListener('click', toggleCam);
 $('close').addEventListener('click', closeView);
 $('help').addEventListener('click', () => { if (document.pointerLockElement) document.exitPointerLock(); state = 'intro'; $('intro').hidden = false; $('start').textContent = 'Davom etish'; showControls(); });
@@ -500,9 +573,11 @@ $('reroll').addEventListener('click', () => setMyLook(randomLook(me.look.g, me.l
 nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
 
 let onNoteTimer = 0;
+function showNote(t) { const n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(onNoteTimer); onNoteTimer = setTimeout(() => { n.hidden = true; }, 5000); }
 const room = createRoom(scene, {
   onCount: n => { $('online').textContent = n > 1 ? `${n} kishi` : ''; $('online').hidden = n < 2; },
-  onNote: t => { const n = $('note'); n.textContent = t; n.hidden = false; clearTimeout(onNoteTimer); onNoteTimer = setTimeout(() => { n.hidden = true; }, 5000); },
+  onNote: showNote,
+  onChat: addChat,
 });
 
 $('who').addEventListener('submit', e => {
@@ -513,6 +588,7 @@ $('who').addEventListener('submit', e => {
   store.set('portfolio_name', name); store.set('portfolio_g', me.look.g);
   if (name !== me.name) setMyName(name);
   room.join(() => ({ t: 'join', name: me.name, look: me.look, pos: { x: player.x, z: player.z } }));
+  loadEmotes(me.look.g);
   $('intro').hidden = true; state = 'walk'; if (coarse) gameMode(); else tryLock(); canvas.focus(); showControls();
 });
 function gameMode() {
@@ -523,8 +599,8 @@ function gameMode() {
 function lockLandscape() { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
 
 $('howto').innerHTML = (coarse
-  ? [['Chap doira', "yurish; oldinga, doiradan tashqariga cho'zsangiz yuguradi"], ["O'ng tomon", 'surib atrofga qarash'], ['Kirish', "rasm yonida bosing yoki rasmning o'ziga teging"], ['TPP / FPP', "kamera: orqadan yoki ko'zdan"]]
-  : [['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'yurish, Shift bilan yugurish'], ['Sichqoncha', 'atrofga qarash'], ['<kbd>E</kbd>', 'yaqindagi saytga kirish'], ['<kbd>V</kbd>', "kamera: orqadan yoki ko'zdan"], ['<kbd>Esc</kbd>', 'saytdan xonaga qaytish']]
+  ? [['Chap doira', "yurish; oldinga, doiradan tashqariga cho'zsangiz yuguradi"], ["O'ng tomon", 'surib atrofga qarash'], ['Kirish', "rasm yonida bosing yoki rasmning o'ziga teging"], ['TPP / FPP', "kamera: orqadan yoki ko'zdan"], ["O'ngdagi tugmalar", 'emotsiya va chat']]
+  : [['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', 'yurish, Shift bilan yugurish'], ['Sichqoncha', 'atrofga qarash'], ['<kbd>E</kbd>', 'yaqindagi saytga kirish'], ['<kbd>V</kbd>', "kamera: orqadan yoki ko'zdan"], ['<kbd>R</kbd>', 'emotsiya, yoki <kbd>1</kbd>–<kbd>6</kbd>'], ['<kbd>T</kbd>', 'chatga yozish'], ['<kbd>Esc</kbd>', 'saytdan xonaga qaytish']]
 ).map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('');
 $('esc').hidden = coarse;
 

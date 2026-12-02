@@ -23,5 +23,9 @@ module.exports = {
     PING_MS: 25_000,
     HALF_W: 13.5,
     HALF_D: 9,
+    // EMOTES = site/src/people.js EMOTES = emotes-{m,f}.json dagi kliplar soni
+    EMOTES: 6,
+    CHAT_MAX: 150,
+    CHAT_PER_10S: 5,
   },
 };

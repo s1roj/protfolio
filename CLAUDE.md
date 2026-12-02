@@ -19,3 +19,4 @@ Muloqot tili: o'zbek (lotin). Umumiy qoidalar — `ish-uslubi` skilli.
 - Joylar soni `backend/config/constants.js` SLOT_COUNT = `shared/slots.js` SLOTS.length (test tekshiradi).
 - Chrome bir vaqtda bitta (`services/jobQueue.js` navbati).
 - Personajlar: `ROOM.LOOKS_PER_GENDER` (backend) = `LOOKS_PER_GENDER` (`site/src/people.js`) = `site/public/models/` dagi `m*.glb` va `f*.glb` soni (test tekshiradi).
+- Emotsiyalar: `ROOM.EMOTES` (backend) = `EMOTES` (`site/src/people.js`) = `site/public/models/emotes-{m,f}.json` dagi kliplar soni va tartibi (test sonini tekshiradi).

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const WebSocket = require('ws');
-const { attachRoom, cleanName, cleanLook } = require('../services/room');
+const { attachRoom, cleanName, cleanLook, cleanText } = require('../services/room');
 const { ROOM } = require('../config/constants');
 
 test('ism: bo\'sh joylar qisqaradi, boshqaruv belgilari va <> olinadi, uzunlik 2-20', () => {
@@ -11,6 +11,14 @@ test('ism: bo\'sh joylar qisqaradi, boshqaruv belgilari va <> olinadi, uzunlik 2
   assert.equal(cleanName('A'), null);
   assert.equal(cleanName('x'.repeat(21)), null);
   assert.equal(cleanName(null), null);
+});
+
+test("chat matni: boshqaruv belgilari olinadi, CHAT_MAX belgigacha qisqaradi, bo'sh bo'lsa null", () => {
+  assert.equal(cleanText('  salom\u202e  hammaga\n '), 'salom hammaga');
+  assert.equal(cleanText('a < b'), 'a < b');
+  assert.equal([...cleanText('x'.repeat(400))].length, ROOM.CHAT_MAX);
+  assert.equal(cleanText('   '), null);
+  assert.equal(cleanText(undefined), null);
 });
 
 test('qiyofa: faqat m/f va 0..LOOKS_PER_GENDER-1', () => {
@@ -69,6 +77,19 @@ test('ikki kishi bir-birini ko\'radi, harakat yetib boradi, chiqqani bilinadi', 
     const st = await a.next('state');
     assert.deepEqual(st.s.find((r) => r[0] === wb.id), [wb.id, 1.23, -2, 0.5, 1.3]);
 
+    b.json({ t: 'emote', e: 3 });
+    assert.deepEqual(await a.next('emote'), { t: 'emote', id: wb.id, e: 3 });
+    b.json({ t: 'emote', e: ROOM.EMOTES });
+
+    b.json({ t: 'chat', text: '  salom\u0007 ' });
+    const ca = await a.next('chat');
+    const cb = await b.next('chat');
+    assert.deepEqual(ca, { t: 'chat', id: wb.id, name: 'Laylo', text: 'salom' });
+    assert.deepEqual(cb, ca);
+    for (let i = 1; i < ROOM.CHAT_PER_10S; i++) b.json({ t: 'chat', text: `xabar ${i}` });
+    b.json({ t: 'chat', text: 'ortiqcha' });
+    assert.equal((await b.next('error')).message, 'Biroz sekinroq yozing');
+
     b.json({ t: 'join', name: 'x', look: { g: 'f', v: 0 } });
     assert.equal((await b.next('error')).t, 'error');
 
@@ -79,6 +100,15 @@ test('ikki kishi bir-birini ko\'radi, harakat yetib boradi, chiqqani bilinadi', 
   } finally {
     wss.close();
     server.close();
+  }
+});
+
+test('emotes-m.json va emotes-f.json da ROOM.EMOTES tadan klip bor', () => {
+  const path = require('node:path');
+  for (const g of ['m', 'f']) {
+    const clips = require(path.join(__dirname, '..', '..', 'site', 'public', 'models', `emotes-${g}.json`));
+    assert.equal(clips.length, ROOM.EMOTES, g);
+    for (const c of clips) assert.ok(c.duration > 1 && c.tracks.length > 20, c.name);
   }
 });
 

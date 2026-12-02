@@ -15,6 +15,12 @@ function cleanLook(raw) {
   return { g, v };
 }
 
+// <> qoldiriladi: chat matni brauzerda textContent va canvas orqali chiqadi, HTML sifatida emas
+function cleanText(raw) {
+  const text = String(raw ?? '').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim();
+  return text ? [...text].slice(0, ROOM.CHAT_MAX).join('') : null;
+}
+
 const num = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 const round = (v, k) => Math.round(v * k) / k;
 
@@ -77,6 +83,25 @@ function attachRoom(server) {
         if (x === null || z === null || r === null || s === null) return;
         Object.assign(me, { x: round(x, 100), z: round(z, 100), r: round(r, 100), s: round(s, 100), moved: true });
         dirty = true;
+        return;
+      }
+
+      if (m.t === 'emote' && me) {
+        if (!Number.isInteger(m.e) || m.e < 0 || m.e >= ROOM.EMOTES) return;
+        const now = Date.now();
+        if (now - (me.lastEmote || 0) < 500) return;
+        me.lastEmote = now;
+        return broadcast({ t: 'emote', id: me.id, e: m.e }, ws);
+      }
+
+      if (m.t === 'chat' && me) {
+        const text = cleanText(m.text);
+        if (!text) return;
+        const now = Date.now();
+        me.chats = (me.chats || []).filter((t) => now - t < 10_000);
+        if (me.chats.length >= ROOM.CHAT_PER_10S) return send(ws, { t: 'error', message: 'Biroz sekinroq yozing' });
+        me.chats.push(now);
+        broadcast({ t: 'chat', id: me.id, name: me.name, text });
       }
     });
 
@@ -112,4 +137,4 @@ function attachRoom(server) {
   return wss;
 }
 
-module.exports = { attachRoom, cleanName, cleanLook };
+module.exports = { attachRoom, cleanName, cleanLook, cleanText };

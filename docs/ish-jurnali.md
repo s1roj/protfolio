@@ -1,5 +1,14 @@
 # Ish jurnali
 
+## 2026-12-02 — Emotsiyalar va chat
+- **Qilindi:** 6 ta emotsiya (Salom, Xursand, Zo'r, Kulish, Xafa, Jahl): kompyuterda `R` aylanani ochadi, `1`–`6` darhol bajaradi; telefonda o'ngdagi tugma. Animatsiyalar Rocketbox (MIT): `wave_01`, `cheer_01`, `claphands_01`, `gestic_laugh_loud`, `gestic_talk_sad_01`, `gestic_talk_angry_01` (m va f alohida) -> `site/public/models/emotes-{m,f}.json` (~850 KB, gzip ~140 KB). Har klipdan eng harakatli 4 soniya olingan, 15 kadr/s, faqat suyak burilishlari. Yurib ketilsa emotsiya so'nadi.
+- Chat: chap tomonda, joystik / klavishlar paneli ustida; `T` ochadi, `Enter` yuboradi, `Esc` yopadi; telefonda o'ngdagi tugma, yozish maydoni ekran tepasida (klaviatura yopmasin). Gap gapirganning boshi ustida pufak bo'lib 4-9 soniya turadi (o'zinikida emas). Xabar 150 belgigacha, 10 soniyada 5 ta, saqlanmaydi.
+- Server (`services/room.js`): `emote` (0..EMOTES-1, 0.5 s oraliq) boshqalarga, `chat` (`cleanText`) hammaga, shu jumladan yuboruvchiga.
+- **Eslatma:** sahifada `.open` klassi band (sayt ko'rish tugmasi uslubi) — chat ochiq holati `typing` deb nomlangan.
+- **Konvertatsiya skripti** scratchpad'da edi (`emotes.js`); qayta kerak bo'lsa: FBX'ni GitHub'dan olib FBXLoader bilan o'qish, treklarni modeldagi suyaklarga filtrlash, oyna tanlash, `AnimationClip.toJSON`.
+- **Tekshiruv:** unit 16/16, integratsiya 8/8; brauzerda 3 kishi (2 kompyuter + telefon landshaft): aylana, raqamlar, chat, pufak, spam cheklovi, telefon tugmalari; har emotsiya old tomondan (o'g'il va qiz).
+- **Keyingi qadam:** commit, serverga yuklash, `update.sh`.
+
 ## 2026-12-02 — O'z ismi ekranning o'ng tepasida
 - **Qilindi:** foydalanuvchi so'rovi bilan o'z ismi endi o'z boshining tepasida chiqmaydi; ekranning o'ng tepasida, "?" tugmasi yonida (`#me`, faqat yurish holatida). Boshqalar ismni avvalgidek bosh tepasida ko'radi.
 - **Tabdagi logo:** `<head>` da allaqachon bor (`favicon.svg`, `favicon.ico`); serverda hali ko'rinmaydi, chunki `update.sh` ishga tushirilmagan.
