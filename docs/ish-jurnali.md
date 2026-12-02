@@ -1,5 +1,9 @@
 # Ish jurnali
 
+## 2026-12-02 — Klavishlar paneli torroq va xiraroq
+- **Qilindi:** kompyuterdagi chap pastki `#keys` paneli: shrift 12.5px, kbd 21px, oraliqlar kichikroq (eni ~312 -> 258px, bo'yi ~215 -> 171px); fon `rgba(251,246,238,.5)` va `opacity:.85`. Chat paneli unga moslab pastroq (bottom 250 -> 205px).
+- **Tekshiruv:** site build; brauzerda 1366x768 (panel va ustidagi chat).
+
 ## 2026-12-02 — Emotsiyalar va chat
 - **Qilindi:** 6 ta emotsiya (Salom, Xursand, Zo'r, Kulish, Xafa, Jahl): kompyuterda `R` aylanani ochadi, `1`–`6` darhol bajaradi; telefonda o'ngdagi tugma. Animatsiyalar Rocketbox (MIT): `wave_01`, `cheer_01`, `claphands_01`, `gestic_laugh_loud`, `gestic_talk_sad_01`, `gestic_talk_angry_01` (m va f alohida) -> `site/public/models/emotes-{m,f}.json` (~850 KB, gzip ~140 KB). Har klipdan eng harakatli 4 soniya olingan, 15 kadr/s, faqat suyak burilishlari. Yurib ketilsa emotsiya so'nadi.
 - Chat: chap tomonda, joystik / klavishlar paneli ustida; `T` ochadi, `Enter` yuboradi, `Esc` yopadi; telefonda o'ngdagi tugma, yozish maydoni ekran tepasida (klaviatura yopmasin). Gap gapirganning boshi ustida pufak bo'lib 4-9 soniya turadi (o'zinikida emas). Xabar 150 belgigacha, 10 soniyada 5 ta, saqlanmaydi.
